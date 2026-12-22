@@ -7,7 +7,7 @@ const L = require('./game-logic');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const VERSION = '1.0';
+const VERSION = '1.1';
 const rooms = new Map();
 
 // Host login (central Manage Host, same pattern as Word Antakshari):
@@ -496,7 +496,7 @@ async function handleApi(req, res, url) {
     const room = {
       code: roomCode(),
       hostToken: id(),
-      title: cleanName(body.title) || 'Dare to Truth',
+      title: cleanName(body.title) || 'Dare 2 Truth',
       maxPlayers, audience, mode, fixedCount, seconds, computerCount,
       version: 0,
       nameSet: new Set(),
@@ -667,7 +667,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     if (url.pathname === '/health') return sendJson(req, res, 200, {
-      ok: true, game: 'Dare to Truth', version: VERSION,
+      ok: true, game: 'Dare 2 Truth', version: VERSION,
       centralHostConfigured: Boolean(CENTRAL_SECRET),
     });
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
@@ -690,6 +690,6 @@ setInterval(() => {
 }, 30 * 60 * 1000).unref();
 
 if (require.main === module) {
-  server.listen(PORT, () => console.log(`Dare to Truth listening on http://localhost:${PORT}`));
+  server.listen(PORT, () => console.log(`Dare 2 Truth listening on http://localhost:${PORT}`));
 }
 module.exports = { server, __test: { rooms, resolveRound, startQuestion, resetGame } };

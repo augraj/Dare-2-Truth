@@ -1,4 +1,4 @@
-# Dare to Truth — feature checklist (Version 1.0)
+# Dare 2 Truth — feature checklist (Version 1.1)
 
 - [x] QR/room-code join landing first: "Join game — No login needed", big name box, host login behind small link, new join link wins over saved room
 - [x] Up to 500 total players (real + computer + host), unique names, full-room message
@@ -13,5 +13,5 @@
 - [x] Points: safe 100 + speed bonus up to 50; knockout/no reply 0; ranking shown
 - [x] Host End Game anytime (confirm), winner by highest points among alive, tie joint, unfinished question ignored
 - [x] Winner confetti, ranking, play again / back to lobby, remove player in lobby
-- [x] Compact one-screen phone layout, top-of-page on load/screen change, navy/gold royal, Version 1.0 stamp
+- [x] Compact one-screen phone layout, top-of-page on load/screen change, navy/gold royal, Version 1.1 stamp
 - [ ] Add to Christina Augustine's Games webpage + Manage Host list (after live link verified)

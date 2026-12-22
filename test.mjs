@@ -1,4 +1,4 @@
-// Dare to Truth demo — validation & outcome tests.
+// Dare 2 Truth demo — validation & outcome tests.
 // Extracts the pure LOGIC block from preview-main.html so the exact code
 // Augustine plays is the code under test. Run: node test.mjs
 import { readFileSync } from "node:fs";
@@ -209,5 +209,5 @@ t("no autofocus scrolling page on load", !html.includes("autofocus"));
 t("no horizontal overflow guard", html.includes("overflow-x:hidden") && html.includes("minmax(0,1fr)"));
 t("responsive clamp sizing", html.includes("clamp(") && html.includes("100dvh"));
 
-console.log(`\nDare to Truth tests: ${pass} passed, ${fail} failed`);
+console.log(`\nDare 2 Truth tests: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

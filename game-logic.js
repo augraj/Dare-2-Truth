@@ -1,5 +1,5 @@
 'use strict';
-// Dare to Truth shared game logic: question bank, reply validation,
+// Dare 2 Truth shared game logic: question bank, reply validation,
 // points and winner outcomes. Extracted from Demo v1.3 preview-main.html
 // (same code Augustine tested) and used server-side so knockouts and
 // points are decided by the server, never by a player's phone.

@@ -1,4 +1,4 @@
-// Dare to Truth full multiplayer tests: real server over HTTP with a
+// Dare 2 Truth full multiplayer tests: real server over HTTP with a
 // mocked central Manage Host. Run: node test-full.mjs
 import { spawn } from 'node:child_process';
 import http from 'node:http';
@@ -64,9 +64,9 @@ try {
     await sleep(100);
   }
   const health = await req('/health');
-  t('health ok + version', health.status === 200 && health.data.version === '1.0' && health.data.centralHostConfigured === true);
+  t('health ok + version', health.status === 200 && health.data.version === '1.1' && health.data.centralHostConfigured === true);
   const home = await req('/');
-  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare to Truth') && home.data.includes('Version 1.0'));
+  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.1'));
   t('home computer toggle + host setup', home.data.includes('computerToggle') && home.data.includes('Till Full Knock Out'));
   const appJs = await req('/app.js');
   t('join landing text in client', appJs.data.includes('Join game — No login needed') && appJs.data.includes('Host? Log in'));

@@ -1,6 +1,6 @@
-# Dare to Truth — Christina Augustine's Games
+# Dare 2 Truth — Christina Augustine's Games
 
-Full multiplayer Version 1.0. Up to 500 players join by QR code or room
+Full multiplayer Version 1.1. Up to 500 players join by QR code or room
 code with a name and no player login. System asks a random question;
 reply in time with a complete sentence but do NOT answer the question.
 Knocked out for answering, no reply, one word/too short, repeated reply,

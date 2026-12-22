@@ -69,7 +69,7 @@ ol.rank li.me{outline:1.5px solid #f0d48a;font-weight:bold}
 .winner-banner{text-align:center;font-size:22px;color:#f6dd9b;font-weight:bold;margin:6px 0}
 
 
-/* Dare to Truth play screen: compact one-screen layout */
+/* Dare 2 Truth play screen: compact one-screen layout */
 body.playing .wrap{padding:6px 10px 10px}
 body.playing .brand,body.playing .sub{display:none}
 body.playing h1{font-size:21px;margin:0 0 4px}
