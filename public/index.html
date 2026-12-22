@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dare to Truth — Christina Augustine's Games</title>
+<link rel="stylesheet" href="/styles.css">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div class="brand">Christina Augustine's Games</div>
+    <h1>🎭 Dare to Truth</h1>
+    <p class="sub" id="pageSub">Don't answer the question! · up to 500 players · <span class="ver">Version 1.0</span></p>
+  </header>
+
+  <section id="homeView">
+    <div class="card" id="loginCard">
+      <h2>Host login</h2>
+      <div id="loginForm">
+        <label>User ID
+          <input id="loginUserInput" maxlength="30" placeholder="Your user ID" autocomplete="username" autocapitalize="none">
+        </label>
+        <label>Password
+          <input id="loginPassInput" type="password" placeholder="Your password" autocomplete="current-password">
+        </label>
+        <button id="loginBtn" class="primary big">Log in to host</button>
+        <button id="forgotToggle" class="linkbtn" type="button">Forgot password? (super admin)</button>
+        <div id="forgotForm" hidden>
+          <label>Recovery code
+            <input id="recoveryInput" placeholder="Recovery code" autocomplete="off">
+          </label>
+          <label>New password
+            <input id="newPassInput" type="password" placeholder="New password (min 6 characters)" autocomplete="new-password">
+          </label>
+          <button id="forgotBtn" class="primary">Reset my password</button>
+        </div>
+        <p class="note">Only the super admin and friends he activates can host. Friend hosts are managed centrally at <a href="https://augustinesgames.onrender.com" target="_blank" rel="noopener">augustinesgames.onrender.com</a> — one user ID &amp; password for all of Christina Augustine's Games. Players join with QR code — no login needed.</p>
+      </div>
+      <div id="loggedInBox" hidden>
+        <p id="loggedInText" class="loggedin"></p>
+        <p class="note">Friend host profiles are managed centrally at <a href="https://augustinesgames.onrender.com" target="_blank" rel="noopener">augustinesgames.onrender.com</a> (Manage Host) — create, activate or deactivate a friend there once, for all games.</p>
+        <button id="logoutBtn" class="ghost-dark" type="button">Log out</button>
+      </div>
+    </div>
+
+    <div class="card" id="hostCard">
+      <h2>Host a game</h2>
+      <label>Game / event name (optional)
+        <input id="titleInput" maxlength="24" placeholder="e.g. Family Night">
+      </label>
+
+      <span class="lbl">1 · Audience — safe questions for</span>
+      <div class="chips" id="audienceChips">
+        <button class="chip on" type="button" data-audience="family">👨‍👩‍👧 Family</button>
+        <button class="chip" type="button" data-audience="corporate">💼 Corporate</button>
+        <button class="chip" type="button" data-audience="kids">🧒 Kids</button>
+      </div>
+
+      <span class="lbl">2 · Game mode</span>
+      <div class="chips" id="modeChips">
+        <button class="chip on" type="button" data-mode="fixed">🏆 Fixed Questions</button>
+        <button class="chip" type="button" data-mode="knockout">👑 Till Full Knock Out</button>
+      </div>
+      <p class="note" id="modeNote">Fixed Questions: after the selected number of questions, <b>all survivors are winners</b>.</p>
+      <label id="fixedWrap">Number of questions
+        <input id="fixedInput" type="number" min="1" max="100" step="1" inputmode="numeric" value="10">
+      </label>
+      <label>Seconds per question (type your own)
+        <input id="secondsInput" type="number" min="5" max="120" step="1" inputmode="numeric" value="20">
+        <span class="field-hint">Players must reply within these seconds.</span>
+      </label>
+
+      <span class="lbl">3 · Players</span>
+      <label>Number of players (1–500)
+        <input id="maxPlayersInput" type="number" min="1" max="500" step="1" inputmode="numeric" value="500" required>
+        <span class="field-hint">Total players including you and computer players.</span>
+      </label>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">🤖 Computer Players</div>
+          <div class="toggle-state" id="computerState">ON — Player vs Computer</div>
+        </div>
+        <button id="computerToggle" class="switch on" type="button" role="switch" aria-checked="true" aria-label="Computer Players"><span class="knob"></span></button>
+      </div>
+      <label id="computerWrap">How many computer players?
+        <input id="computerInput" type="number" min="1" max="499" step="1" inputmode="numeric" value="9">
+        <span class="field-hint">Computer players join along with real players who scan the QR code.</span>
+      </label>
+      <label class="check"><input id="hostPlaysInput" type="checkbox" checked> I am the host and I will also play</label>
+      <label id="hostNameWrap">Your name
+        <input id="hostNameInput" maxlength="24" placeholder="Your name" autocomplete="name">
+      </label>
+      <button id="createBtn" class="primary big">Create room &amp; QR code</button>
+      <p class="note" id="createHint">Log in above first to host. Android and iPhone players scan the QR code — no login, no app download.</p>
+    </div>
+
+    <div class="card" id="joinCard">
+      <h2 id="joinTitle">Join a game</h2>
+      <p class="note" id="joinHint" hidden>Enter your name and tap JOIN.</p>
+      <div class="join-room-shown" id="joinRoomShown" hidden></div>
+      <label id="joinCodeLabel">Room code
+        <input id="joinCodeInput" maxlength="6" placeholder="e.g. K7P2QX" autocapitalize="characters">
+      </label>
+      <label id="joinNameLabel">Your name
+        <input id="joinNameInput" maxlength="24" placeholder="Your name" autocomplete="name">
+      </label>
+      <p class="join-error" id="joinError" role="alert" hidden></p>
+      <button id="joinBtn" class="primary big">Join room</button>
+    </div>
+
+    <div class="card rules" id="rulesCard">
+      <h2>How to play</h2>
+      <ul>
+        <li><b>1 to 500 players</b> join by scanning the QR code or entering the room code with their name — no login.</li>
+        <li>System asks a random question. Reply in time with a <b>complete sentence — but do NOT answer the question!</b></li>
+        <li>Example — Q: <i>What is your favourite colour?</i> ✅ “I enjoy walking in the park.” ❌ “My favourite colour is blue.”</li>
+        <li>💀 <b>Knocked out</b> for: answering the question, no reply in time, one word / too short, same reply repeated, gibberish text, or an incomplete sentence like “I am planning to”.</li>
+        <li>⭐ Safe reply = <b>100 points + speed bonus up to 50</b>. Knocked out / no reply = 0 that round.</li>
+        <li>🏆 <b>Fixed Questions:</b> all survivors after the host's number of questions are winners. 👑 <b>Till Full Knock Out:</b> play till 1 winner remains.</li>
+        <li>⏹ Host can <b>End Game anytime</b> — winner is highest points among players still alive.</li>
+        <li>🤖 Host can switch <b>Computer Players ON</b> to add computer players along with real players.</li>
+      </ul>
+    </div>
+
+    <button id="hostToggleBtn" class="linkbtn host-toggle" type="button" aria-expanded="false" hidden>Host? Log in</button>
+    <footer class="collection-brand">Christina Augustine's Games · Dare to Truth · Version 1.0 · 22 Dec 2026</footer>
+  </section>
+
+  <section id="gameView" hidden>
+    <div id="statusBar" class="status"></div>
+    <div id="playBox"></div>
+    <div id="panelBox"></div>
+    <button id="leaveBtn" class="ghost">Leave / go to main page</button>
+    <footer class="collection-brand">Dare to Truth · Version 1.0 · 22 Dec 2026</footer>
+  </section>
+
+  <p id="toast" class="toast" role="alert" hidden></p>
+
+  <div class="overlay" id="endConfirm" hidden>
+    <div class="sheet">
+      <h2>⏹ End game now?</h2>
+      <p class="note" style="font-size:15px">Winner will be declared by <b>highest points</b> among players still alive. The current unfinished question will not count.</p>
+      <button id="endYesBtn" class="primary big" type="button">Yes — declare winner</button>
+      <button id="endNoBtn" class="ghost" type="button">No — keep playing</button>
+    </div>
+  </div>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+// Dare to Truth full multiplayer tests: real server over HTTP with a
+// mocked central Manage Host. Run: node test-full.mjs
+import { spawn } from 'node:child_process';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const L = require('./game-logic.js');
+
+let pass = 0, fail = 0;
+const t = (name, cond) => { if (cond) pass++; else { fail++; console.log('FAIL:', name); } };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// --- mock central Manage Host ---
+let centralMode = 'ok';
+const central = http.createServer((req, res) => {
+  let data = '';
+  req.on('data', c => { data += c; });
+  req.on('end', () => {
+    const body = JSON.parse(data || '{}');
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    if (req.headers['x-central-secret'] !== 'test-central-secret') {
+      res.writeHead(401); return res.end(JSON.stringify({ ok: false, code: 'bad_secret' }));
+    }
+    if (body.game !== 'dare-to-truth') return res.end(JSON.stringify({ ok: false, error: 'unknown game' }));
+    if (body.username === 'inactivefriend') return res.end(JSON.stringify({ ok: false, active: false, code: 'deactivated' }));
+    if (req.url === '/api/host/validate' && body.password !== 'goodpass') {
+      return res.end(JSON.stringify({ ok: false, valid: false }));
+    }
+    res.end(JSON.stringify({ ok: true, active: true, username: body.username, displayName: 'Friend Host' }));
+  });
+});
+await new Promise(r => central.listen(0, '127.0.0.1', r));
+const centralPort = central.address().port;
+
+const PORT = 18741;
+const child = spawn('node', ['server.js'], {
+  cwd: new URL('.', import.meta.url).pathname,
+  env: {
+    ...process.env, PORT: String(PORT),
+    HOST_USERNAME: 'augustine', HOST_PASSWORD: 'adminpass', HOST_RECOVERY_CODE: 'recover1',
+    CENTRAL_URL: `http://127.0.0.1:${centralPort}`, CENTRAL_SECRET: 'test-central-secret',
+  },
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+let serverLog = '';
+child.stdout.on('data', d => { serverLog += d; });
+child.stderr.on('data', d => { serverLog += d; });
+const base = `http://127.0.0.1:${PORT}`;
+async function req(path, { method = 'GET', body, auth, host, player } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (auth) headers['x-auth-token'] = auth;
+  if (host) headers['x-host-token'] = host;
+  if (player) headers['x-player-token'] = player;
+  const res = await fetch(base + path, {
+    method, headers, body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await res.text();
+  let data; try { data = JSON.parse(text); } catch { data = text; }
+  return { status: res.status, data };
+}
+try {
+  for (let i = 0; i < 50; i++) {
+    try { const h = await req('/health'); if (h.status === 200) break; } catch { /* wait */ }
+    await sleep(100);
+  }
+  const health = await req('/health');
+  t('health ok + version', health.status === 200 && health.data.version === '1.0' && health.data.centralHostConfigured === true);
+  const home = await req('/');
+  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare to Truth') && home.data.includes('Version 1.0'));
+  t('home computer toggle + host setup', home.data.includes('computerToggle') && home.data.includes('Till Full Knock Out'));
+  const appJs = await req('/app.js');
+  t('join landing text in client', appJs.data.includes('Join game — No login needed') && appJs.data.includes('Host? Log in'));
+  t('new join link wins over saved room', appJs.data.includes("session.code !== joinCode"));
+
+  // --- auth: super admin + central friend ---
+  t('admin wrong password 401', (await req('/api/login', { method: 'POST', body: { username: 'augustine', password: 'nope' } })).status === 401);
+  const admin = await req('/api/login', { method: 'POST', body: { username: 'augustine', password: 'adminpass' } });
+  t('admin login', admin.status === 200 && admin.data.isAdmin === true);
+  const auth = admin.data.authToken;
+  const friend = await req('/api/login', { method: 'POST', body: { username: 'friend1', password: 'goodpass' } });
+  t('central friend login', friend.status === 200 && friend.data.isAdmin === false);
+  t('central inactive blocked', (await req('/api/login', { method: 'POST', body: { username: 'inactivefriend', password: 'goodpass' } })).status === 403);
+  t('create without login 401', (await req('/api/rooms', { method: 'POST', body: {} })).status === 401);
+  t('maxPlayers 501 rejected', (await req('/api/rooms', { method: 'POST', auth, body: { maxPlayers: 501, audience: 'family', mode: 'fixed', fixedCount: 2, seconds: 20 } })).status === 400);
+  t('seconds typed validation', (await req('/api/rooms', { method: 'POST', auth, body: { audience: 'family', mode: 'fixed', fixedCount: 2, seconds: 3 } })).status === 400);
+
+  const safeFor = (qText, used) => {
+    const q = Object.values(L.QUESTIONS).flat().find(x => x[0] === qText);
+    return L.BOT_SENTENCES.find(s => L.validateReply(s, q, used).ok);
+  };
+  const sampleAnswer = qText => Object.values(L.QUESTIONS).flat().find(x => x[0] === qText)[3];
+
+  // --- fixed mode, host + computer + real QR players ---
+  const room1 = await req('/api/rooms', { method: 'POST', auth, body: {
+    title: 'Family Night', maxPlayers: 500, audience: 'family', mode: 'fixed',
+    fixedCount: 2, seconds: 30, computerPlayers: true, computerCount: 2,
+    hostPlays: true, hostName: 'Augustine',
+  } });
+  t('room created', room1.status === 201 && room1.data.code.length === 6);
+  const c1 = room1.data.code, h1 = room1.data.hostToken, hostPlayer = room1.data.playerToken;
+  const j1 = await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'Priya' } });
+  const j2 = await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'Raj' } });
+  t('players join by code', j1.status === 201 && j2.status === 201);
+  t('duplicate name rejected', (await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'priya' } })).status === 409);
+  let st = (await req(`/api/rooms/${c1}/state`, { host: h1, player: hostPlayer })).data;
+  t('lobby count host+2computer+2real=5', st.playerCount === 5 && st.phase === 'lobby');
+  t('non-host cannot start', (await req(`/api/rooms/${c1}/start`, { method: 'POST', body: {}, player: j1.data.playerToken })).status === 403);
+  t('host starts', (await req(`/api/rooms/${c1}/start`, { method: 'POST', body: {}, host: h1 })).status === 200);
+  st = (await req(`/api/rooms/${c1}/state`, { host: h1, player: hostPlayer })).data;
+  t('question open', st.phase === 'question' && !!st.question && st.round === 1);
+  const used = new Set();
+  const sHost = safeFor(st.question, used); used.add(L.normalize(sHost));
+  const sPriya = safeFor(st.question, used); used.add(L.normalize(sPriya));
+  await req(`/api/rooms/${c1}/reply`, { method: 'POST', body: { text: sHost }, player: hostPlayer });
+  await req(`/api/rooms/${c1}/reply`, { method: 'POST', body: { text: sPriya }, player: j1.data.playerToken });
+  // Raj answers the question directly -> knocked out, round resolves early
+  await req(`/api/rooms/${c1}/reply`, { method: 'POST', body: { text: sampleAnswer(st.question) }, player: j2.data.playerToken });
+  st = (await req(`/api/rooms/${c1}/state`, { host: h1, player: hostPlayer })).data;
+  t('round resolved when all real replied', st.phase === 'results');
+  const raj = st.results.find(r => r.name === 'Raj');
+  t('direct answer knocked out 0 pts', raj && !raj.ok && raj.code === 'answered' && raj.earned === 0);
+  const aug = st.results.find(r => r.name === 'Augustine');
+  t('safe reply points 100-150', aug && aug.ok && aug.earned >= 100 && aug.earned <= 150);
+  t('ranking present', st.ranking && st.ranking.total === 5);
+  await req(`/api/rooms/${c1}/next`, { method: 'POST', body: {}, host: h1 });
+  st = (await req(`/api/rooms/${c1}/state`, { host: h1, player: hostPlayer })).data;
+  t('question 2 open, different question pool', st.phase === 'question' && st.round === 2);
+  const aliveReal = [[hostPlayer, 'Augustine'], [j1.data.playerToken, 'Priya']];
+  for (const [tok] of aliveReal) {
+    const s = safeFor(st.question, used); used.add(L.normalize(s));
+    await req(`/api/rooms/${c1}/reply`, { method: 'POST', body: { text: s }, player: tok });
+  }
+  st = (await req(`/api/rooms/${c1}/state`, { host: h1, player: hostPlayer })).data;
+  t('fixed outcome survivors', st.phase === 'results' && st.outcome && st.outcome.kind !== 'host-ended');
+  await req(`/api/rooms/${c1}/next`, { method: 'POST', body: {}, host: h1 });
+  st = (await req(`/api/rooms/${c1}/state`, { host: h1, player: hostPlayer })).data;
+  t('finished with winners', st.phase === 'finished' && st.outcome.winners.length >= 1);
+  t('join finished rejected', (await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'Late' } })).status === 409);
+  t('play again restarts', (await req(`/api/rooms/${c1}/restart`, { method: 'POST', body: {}, host: h1 })).status === 200);
+  st = (await req(`/api/rooms/${c1}/state`, { host: h1, player: hostPlayer })).data;
+  t('restart question 1 points reset', st.phase === 'question' && st.round === 1 && st.me.points === 0);
+
+  // --- knockout reasons + no-reply timeout ---
+  const room2 = await req('/api/rooms', { method: 'POST', auth, body: {
+    audience: 'kids', mode: 'knockout', seconds: 5,
+    computerPlayers: false, hostPlays: false, maxPlayers: 500,
+  } });
+  const c2 = room2.data.code, h2 = room2.data.hostToken;
+  const names = ['Safe', 'Repeat', 'Gib', 'Incomp', 'Short', 'Silent'];
+  const toks = {};
+  for (const n of names) toks[n] = (await req(`/api/rooms/${c2}/join`, { method: 'POST', body: { name: n } })).data.playerToken;
+  await req(`/api/rooms/${c2}/start`, { method: 'POST', body: {}, host: h2 });
+  st = (await req(`/api/rooms/${c2}/state`, { host: h2 })).data;
+  const safeSentence = safeFor(st.question, new Set());
+  await req(`/api/rooms/${c2}/reply`, { method: 'POST', body: { text: safeSentence }, player: toks.Safe });
+  await req(`/api/rooms/${c2}/reply`, { method: 'POST', body: { text: safeSentence }, player: toks.Repeat });
+  await req(`/api/rooms/${c2}/reply`, { method: 'POST', body: { text: 'ssdkkj vggcss hhh hhsar' }, player: toks.Gib });
+  await req(`/api/rooms/${c2}/reply`, { method: 'POST', body: { text: 'I am planning to' }, player: toks.Incomp });
+  await req(`/api/rooms/${c2}/reply`, { method: 'POST', body: { text: 'Blue' }, player: toks.Short });
+  await sleep(5400); // Silent never replies -> deadline resolves
+  st = (await req(`/api/rooms/${c2}/state`, { host: h2 })).data;
+  const byName = Object.fromEntries(st.results.map(r => [r.name, r]));
+  t('timeout resolves round', st.phase === 'results');
+  t('safe survives', byName.Safe.ok === true);
+  t('repeated knocked out', byName.Repeat.code === 'repeated');
+  t('gibberish knocked out', byName.Gib.code === 'gibberish');
+  t('incomplete knocked out', byName.Incomp.code === 'incomplete');
+  t('too-short knocked out', byName.Short.code === 'too-short');
+  t('no-reply knocked out', byName.Silent.code === 'no-reply');
+  t('knockout last winner outcome', st.outcome && st.outcome.winners.join() === 'Safe');
+
+  // --- end game anytime by highest points ---
+  const room3 = await req('/api/rooms', { method: 'POST', auth, body: {
+    audience: 'corporate', mode: 'knockout', seconds: 60,
+    computerPlayers: false, hostPlays: false, maxPlayers: 500,
+  } });
+  const c3 = room3.data.code, h3 = room3.data.hostToken;
+  const aTok = (await req(`/api/rooms/${c3}/join`, { method: 'POST', body: { name: 'Fast' } })).data.playerToken;
+  const bTok = (await req(`/api/rooms/${c3}/join`, { method: 'POST', body: { name: 'Slow' } })).data.playerToken;
+  await req(`/api/rooms/${c3}/start`, { method: 'POST', body: {}, host: h3 });
+  st = (await req(`/api/rooms/${c3}/state`, { host: h3 })).data;
+  const used3 = new Set();
+  const sa = safeFor(st.question, used3); used3.add(L.normalize(sa));
+  await req(`/api/rooms/${c3}/reply`, { method: 'POST', body: { text: sa }, player: aTok });
+  await sleep(1200);
+  const sb = safeFor(st.question, used3);
+  await req(`/api/rooms/${c3}/reply`, { method: 'POST', body: { text: sb }, player: bTok });
+  st = (await req(`/api/rooms/${c3}/state`, { host: h3 })).data;
+  t('faster reply more points', st.results.find(r => r.name === 'Fast').earned >= st.results.find(r => r.name === 'Slow').earned);
+  await req(`/api/rooms/${c3}/next`, { method: 'POST', body: {}, host: h3 });
+  // end during unfinished question 2
+  await req(`/api/rooms/${c3}/end`, { method: 'POST', body: {}, host: h3 });
+  st = (await req(`/api/rooms/${c3}/state`, { host: h3 })).data;
+  t('end anytime host-ended winner highest points',
+    st.phase === 'finished' && st.outcome.kind === 'host-ended' && st.outcome.winners.includes('Fast'));
+
+  // --- 500 cap incl computer + host; 501st rejected ---
+  const room4 = await req('/api/rooms', { method: 'POST', auth, body: {
+    audience: 'family', mode: 'fixed', fixedCount: 5, seconds: 20, maxPlayers: 500,
+    computerPlayers: true, computerCount: 499, hostPlays: true, hostName: 'Augustine',
+  } });
+  t('500 room created (499 computer + host)', room4.status === 201);
+  st = (await req(`/api/rooms/${room4.data.code}/state`, { host: room4.data.hostToken })).data;
+  t('500 players in room', st.playerCount === 500);
+  const over = await req(`/api/rooms/${room4.data.code}/join`, { method: 'POST', body: { name: 'OneMore' } });
+  t('501st join rejected full', over.status === 409 && /full/i.test(over.data.error));
+  t('start 500 room', (await req(`/api/rooms/${room4.data.code}/start`, { method: 'POST', body: {}, host: room4.data.hostToken })).status === 200);
+  await req(`/api/rooms/${room4.data.code}/reply`, {
+    method: 'POST', body: { text: 'I enjoy walking in the park.' }, player: room4.data.playerToken,
+  });
+  st = (await req(`/api/rooms/${room4.data.code}/state`, { host: room4.data.hostToken })).data;
+  t('500-player round resolves', st.phase === 'results' && st.results.length === 500);
+
+  // friend host can create room (central status ok)
+  const room5 = await req('/api/rooms', { method: 'POST', auth: friend.data.authToken, body: {
+    audience: 'family', mode: 'fixed', fixedCount: 3, seconds: 20,
+    computerPlayers: false, hostPlays: true, hostName: 'Friend',
+  } });
+  t('friend host creates room', room5.status === 201);
+} finally {
+  child.kill();
+  central.close();
+}
+console.log(`\n${pass} passed, ${fail} failed`);
+if (fail) { console.log(serverLog.slice(-2000)); process.exit(1); }

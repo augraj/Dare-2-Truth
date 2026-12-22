@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: daretotruth
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: HOST_USERNAME
+        sync: false
+      - key: HOST_PASSWORD
+        sync: false
+      - key: HOST_RECOVERY_CODE
+        sync: false
+      - key: CENTRAL_URL
+        value: "https://augustinesgames.onrender.com"
+      - key: CENTRAL_SECRET
+        sync: false
