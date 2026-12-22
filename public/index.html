@@ -12,10 +12,12 @@
   <header class="hero">
     <div class="brand">Christina Augustine's Games</div>
     <h1>🎭 Dare 2 Truth</h1>
-    <p class="sub" id="pageSub">Don't answer the question! · up to 500 players · <span class="ver">Version 1.1</span></p>
+    <p class="sub" id="pageSub">Don't answer the question! · up to 500 players · <span class="ver">Version 1.2</span></p>
   </header>
 
   <section id="homeView">
+    <!-- Screen 1: host login ONLY. No join-game/config section below it;
+         players use the QR landing or the small room-code link. -->
     <div class="card" id="loginCard">
       <h2>Host login</h2>
       <div id="loginForm">
@@ -38,13 +40,15 @@
         </div>
         <p class="note">Only the super admin and friends he activates can host. Friend hosts are managed centrally at <a href="https://augustinesgames.onrender.com" target="_blank" rel="noopener">augustinesgames.onrender.com</a> — one user ID &amp; password for all of Christina Augustine's Games. Players join with QR code — no login needed.</p>
       </div>
-      <div id="loggedInBox" hidden>
-        <p id="loggedInText" class="loggedin"></p>
-        <p class="note">Friend host profiles are managed centrally at <a href="https://augustinesgames.onrender.com" target="_blank" rel="noopener">augustinesgames.onrender.com</a> (Manage Host) — create, activate or deactivate a friend there once, for all games.</p>
-        <button id="logoutBtn" class="ghost-dark" type="button">Log out</button>
-      </div>
     </div>
 
+    <!-- Screen 2 (after host login): one logged-in line, then the full
+         game configuration below it. QR/join is screen 3 (lobby). -->
+    <div id="configView" hidden>
+    <div class="loggedin-line">
+      <span id="loggedInText" class="loggedin"></span>
+      <button id="logoutBtn" class="linkbtn" type="button">Log out</button>
+    </div>
     <div class="card" id="hostCard">
       <h2>Host a game</h2>
       <label>Game / event name (optional)
@@ -93,10 +97,12 @@
         <input id="hostNameInput" maxlength="24" placeholder="Your name" autocomplete="name">
       </label>
       <button id="createBtn" class="primary big">Create room &amp; QR code</button>
-      <p class="note" id="createHint">Log in above first to host. Android and iPhone players scan the QR code — no login, no app download.</p>
+      <p class="note" id="createHint">Create the room, then players scan the QR code from Android or iPhone — no login, no app download.</p>
     </div>
 
-    <div class="card" id="joinCard">
+    </div><!-- /configView -->
+
+    <div class="card" id="joinCard" hidden>
       <h2 id="joinTitle">Join a game</h2>
       <p class="note" id="joinHint" hidden>Enter your name and tap JOIN.</p>
       <div class="join-room-shown" id="joinRoomShown" hidden></div>
@@ -110,7 +116,7 @@
       <button id="joinBtn" class="primary big">Join room</button>
     </div>
 
-    <div class="card rules" id="rulesCard">
+    <div class="card rules" id="rulesCard" hidden>
       <h2>How to play</h2>
       <ul>
         <li><b>1 to 500 players</b> join by scanning the QR code or entering the room code with their name — no login.</li>
@@ -124,8 +130,9 @@
       </ul>
     </div>
 
+    <button id="playerJoinToggle" class="linkbtn host-toggle" type="button">Player? Join with room code</button>
     <button id="hostToggleBtn" class="linkbtn host-toggle" type="button" aria-expanded="false" hidden>Host? Log in</button>
-    <footer class="collection-brand">Christina Augustine's Games · Dare 2 Truth · Version 1.1 · 22 Dec 2026</footer>
+    <footer class="collection-brand">Christina Augustine's Games · Dare 2 Truth · Version 1.2 · 22 Dec 2026</footer>
   </section>
 
   <section id="gameView" hidden>
@@ -133,7 +140,7 @@
     <div id="playBox"></div>
     <div id="panelBox"></div>
     <button id="leaveBtn" class="ghost">Leave / go to main page</button>
-    <footer class="collection-brand">Dare 2 Truth · Version 1.1 · 22 Dec 2026</footer>
+    <footer class="collection-brand">Dare 2 Truth · Version 1.2 · 22 Dec 2026</footer>
   </section>
 
   <p id="toast" class="toast" role="alert" hidden></p>

@@ -16,6 +16,7 @@ let tickTimer = null;
 let serverOffset = 0;
 let toastTimer = null;
 let joinLanding = false;
+let manualJoin = false;
 let hostExpanded = false;
 let audience = 'family';
 let mode = 'fixed';
@@ -53,14 +54,27 @@ async function api(path, opts = {}) {
 
 /* ---------------- Home: login, host setup, join ---------------- */
 
+/* Host flow (v1.2), screen order only:
+   Screen 1 = host login ONLY (no join/config section below it; a small
+     "Player? Join with room code" link opens the join screen).
+   Screen 2 = one line confirming who logged in, then the full game
+     configuration below it (audience / mode / questions / seconds /
+     Computer Players / host-also-plays; scrollable).
+   Screen 3 = Join QR code + room code + players joining + Start
+     (the lobby in the game view, after Create room).
+   Player QR landing is unchanged: "Join game — No login needed" first,
+   host login behind the small "Host? Log in" link. */
 function updateHostVisibility() {
-  const hideHost = joinLanding && !hostExpanded;
-  $('loginCard').hidden = hideHost;
-  $('hostCard').hidden = hideHost;
-  $('rulesCard').hidden = hideHost;
+  const loggedIn = Boolean(auth && auth.token);
+  const joinFirst = (joinLanding || manualJoin) && !hostExpanded;
+  $('joinCard').hidden = !joinFirst;
+  $('loginCard').hidden = joinFirst || loggedIn;
+  $('configView').hidden = joinFirst || !loggedIn;
+  $('rulesCard').hidden = joinFirst || !loggedIn;
+  $('playerJoinToggle').hidden = joinFirst || loggedIn;
   const toggle = $('hostToggleBtn');
-  toggle.hidden = !joinLanding;
-  toggle.textContent = hostExpanded ? 'Hide host login' : 'Host? Log in';
+  toggle.hidden = !(joinLanding || manualJoin);
+  toggle.textContent = hostExpanded ? 'Back to join game' : 'Host? Log in';
   toggle.setAttribute('aria-expanded', String(hostExpanded));
 }
 function showJoinError(msg) {
@@ -83,6 +97,7 @@ function showJoinLanding(code) {
   $('joinBtn').textContent = 'JOIN';
   joinCard.insertBefore($('joinNameLabel'), $('joinCodeLabel'));
   $('homeView').insertBefore(joinCard, $('homeView').firstChild);
+  $('homeView').appendChild($('playerJoinToggle'));
   $('homeView').appendChild($('hostToggleBtn'));
   updateHostVisibility();
   toTop();
@@ -90,21 +105,29 @@ function showJoinLanding(code) {
 $('hostToggleBtn').onclick = () => {
   hostExpanded = !hostExpanded;
   updateHostVisibility();
-  if (hostExpanded) $('loginCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  toTop();
+};
+$('playerJoinToggle').onclick = () => {
+  manualJoin = true;
+  hostExpanded = false;
+  $('joinCard').classList.remove('join-landing');
+  $('joinTitle').textContent = 'Join a game';
+  $('joinHint').hidden = true;
+  $('joinRoomShown').hidden = true;
+  $('joinBtn').textContent = 'Join room';
+  updateHostVisibility();
+  toTop();
+  setTimeout(() => $('joinCodeInput').focus(), 300);
 };
 function renderAuth() {
   const loggedIn = Boolean(auth && auth.token);
-  $('loginForm').hidden = loggedIn;
-  $('loggedInBox').hidden = !loggedIn;
   if (loggedIn) {
+    // Screen 2, line 1: one line only confirming who logged in.
     $('loggedInText').textContent = auth.isAdmin
-      ? `👑 Logged in as ${auth.username} (Super Admin)`
-      : `Logged in as ${auth.displayName || auth.username} (host)`;
+      ? '✅ Super Admin logged in'
+      : `✅ ${auth.displayName || auth.username} logged in`;
   }
   updateHostVisibility();
-  $('createHint').textContent = loggedIn
-    ? 'Create the room, then players scan the QR code from Android or iPhone — no login, no app download.'
-    : 'Log in above first to host. Android and iPhone players scan the QR code — no login, no app download.';
 }
 $('loginBtn').onclick = async () => {
   try {
@@ -116,6 +139,7 @@ $('loginBtn').onclick = async () => {
     localStorage.setItem('dt_auth', JSON.stringify(auth));
     $('loginPassInput').value = '';
     renderAuth();
+    toTop();
     toast(data.isAdmin ? 'Welcome, Super Admin 👑' : `Welcome, ${data.displayName || data.username}!`);
   } catch (e) { toast(e.message, true); }
 };
@@ -123,6 +147,7 @@ $('logoutBtn').onclick = () => {
   auth = null;
   localStorage.removeItem('dt_auth');
   renderAuth();
+  toTop();
 };
 $('forgotToggle').onclick = () => { $('forgotForm').hidden = !$('forgotForm').hidden; };
 $('forgotBtn').onclick = async () => {
@@ -170,7 +195,7 @@ function syncComputerToggle() {
 $('computerToggle').onclick = () => { computerOn = !computerOn; syncComputerToggle(); };
 
 $('createBtn').onclick = async () => {
-  if (!auth) { toast('Please log in above first to host.', true); return; }
+  if (!auth) { toast('Please log in first to host.', true); return; }
   const maxPlayers = Number($('maxPlayersInput').value);
   if (!Number.isInteger(maxPlayers) || maxPlayers < 1 || maxPlayers > 500) {
     toast('Please enter number of players between 1 and 500.', true); return;

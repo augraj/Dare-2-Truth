@@ -30,6 +30,8 @@ button.ghost-dark{background:transparent;border:1px solid rgba(201,164,92,.7);co
 .linkbtn{background:none;border:0;color:#f0d48a;font-family:inherit;font-size:14.5px;cursor:pointer;padding:8px 4px;text-decoration:underline}
 .host-toggle{display:block;margin:6px auto}
 .loggedin{font-size:17px;color:#f6dd9b;font-weight:bold}
+.loggedin-line{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 2px}
+.loggedin-line .linkbtn{flex:none;padding:4px 2px}
 .rules ul{margin:0;padding-left:20px;line-height:1.55;font-size:15px;color:#efe0b8}
 .rules li{margin:7px 0}
 .collection-brand{text-align:center;color:#9d8a5c;font-size:12.5px;letter-spacing:1px;padding:16px 8px 4px}
