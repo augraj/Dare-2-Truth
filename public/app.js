@@ -1,3 +1,70 @@
+/* ---- Fullscreen (v1.4): first tap/click anywhere enters fullscreen
+   automatically (browsers require a user tap, so it cannot start on
+   page load). Covers every screen: host login, configuration, Join
+   Room QR lobby, player join and the game. Small gold ⛶ icon exits /
+   re-enters. A manual exit is respected until the next main action
+   (login / create room / start / join) or the ⛶ icon is tapped. ---- */
+(function initFullscreen() {
+  if (!document.createElement || !document.body || !document.addEventListener) return;
+  let manualExit = false;
+  let wasFullscreen = false;
+  let entering = false;
+  const btn = document.createElement('button');
+  btn.id = 'fullscreenBtn';
+  btn.type = 'button';
+  btn.className = 'fullscreen-btn';
+  btn.textContent = '⛶';
+  document.body.appendChild(btn);
+  const isFs = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  function syncFs() {
+    const on = isFs();
+    if (wasFullscreen && !on) manualExit = true; // respect manual exit
+    wasFullscreen = on;
+    btn.setAttribute('aria-pressed', String(on));
+    btn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+    btn.title = on ? 'Exit full screen' : 'Full screen';
+    document.documentElement.classList.toggle('is-fullscreen', on);
+  }
+  async function enterFs() {
+    if (isFs() || entering) return;
+    entering = true;
+    try {
+      const el = document.documentElement;
+      if (el.requestFullscreen) {
+        try { await el.requestFullscreen({ navigationUI: 'hide' }); }
+        catch { await el.requestFullscreen(); }
+      } else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    } catch { /* browser does not allow fullscreen here; icon stays */ }
+    entering = false;
+    setTimeout(syncFs, 60);
+  }
+  btn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (isFs()) {
+      manualExit = true;
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch { /* ignore */ }
+    } else {
+      manualExit = false;
+      await enterFs();
+    }
+    setTimeout(syncFs, 60);
+  });
+  const MAIN_ACTION = '#loginBtn,#createBtn,#startBtn,#joinBtn,' +
+    '#loginForm button[type="submit"],#createForm button[type="submit"]';
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#fullscreenBtn')) return;
+    if (e.target.closest(MAIN_ACTION)) { manualExit = false; enterFs(); return; }
+    if (!manualExit) enterFs();
+  }, true);
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  syncFs();
+})();
+
+
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({

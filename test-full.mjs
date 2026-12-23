@@ -64,9 +64,9 @@ try {
     await sleep(100);
   }
   const health = await req('/health');
-  t('health ok + version', health.status === 200 && health.data.version === '1.3' && health.data.centralHostConfigured === true);
+  t('health ok + version', health.status === 200 && health.data.version === '1.4' && health.data.centralHostConfigured === true);
   const home = await req('/');
-  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.3'));
+  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.4') && !home.data.includes('Version 1.3'));
   t('screen1 login only markers', home.data.includes('id="loginCard"') && home.data.includes('Player? Join with room code') && home.data.includes('id="configView" hidden'));
   const appJsFlow = await req('/app.js');
   t('host flow screens in app.js', typeof appJsFlow.data === 'string' && appJsFlow.data.includes('✅ Super Admin logged in') && appJsFlow.data.includes('Screen 3 = Join QR code') && appJsFlow.data.includes('Join game — No login needed'));
@@ -74,6 +74,7 @@ try {
   const appJs = await req('/app.js');
   t('join landing text in client', appJs.data.includes('Join game — No login needed') && appJs.data.includes('Host? Log in'));
   t('new join link wins over saved room', appJs.data.includes("session.code !== joinCode"));
+  t('v1.4 fullscreen first-tap + gold icon + manual-exit respected', appJs.data.includes('fullscreenBtn') && appJs.data.includes('⛶') && appJs.data.includes('manualExit') && appJs.data.includes('#loginBtn,#createBtn,#startBtn,#joinBtn'));
 
   // --- auth: super admin + central friend ---
   t('admin wrong password 401', (await req('/api/login', { method: 'POST', body: { username: 'augustine', password: 'nope' } })).status === 401);
