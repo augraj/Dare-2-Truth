@@ -54,7 +54,11 @@ async function api(path, opts = {}) {
 
 /* ---------------- Home: login, host setup, join ---------------- */
 
-/* Host flow (v1.2), screen order only:
+/* Host flow (v1.3 standard Game Theme on host screens only — royal
+   navy/gold, presents + gold logo, animated Truth/Dare question-card
+   hero, glass/gold login & config cards, gold QR frame + player cards
+   + gold START in the host lobby, watermark; player join and playing
+   screens unchanged), screen order only:
    Screen 1 = host login ONLY (no join/config section below it; a small
      "Player? Join with room code" link opens the join screen).
    Screen 2 = one line confirming who logged in, then the full game
@@ -67,6 +71,10 @@ async function api(path, opts = {}) {
 function updateHostVisibility() {
   const loggedIn = Boolean(auth && auth.token);
   const joinFirst = (joinLanding || manualJoin) && !hostExpanded;
+  // Theme/hero only on host screens (login + config); the player join
+  // landing keeps its unchanged look.
+  document.body.classList.toggle('host-screen', !joinFirst);
+  document.body.classList.remove('in-lobby');
   $('joinCard').hidden = !joinFirst;
   $('loginCard').hidden = joinFirst || loggedIn;
   $('configView').hidden = joinFirst || !loggedIn;
@@ -274,6 +282,7 @@ for (const id of ['joinNameInput', 'joinCodeInput']) {
 function enterGame() {
   $('homeView').hidden = true;
   $('gameView').hidden = false;
+  document.body.classList.remove('host-screen', 'in-lobby');
   state = null;
   lastPhaseKey = '';
   celebratedKey = '';
@@ -395,26 +404,34 @@ $('endYesBtn').onclick = async () => {
 
 function renderLobby() {
   document.body.classList.remove('playing');
+  // Gold Game Theme lobby is a host screen; a player's waiting lobby
+  // keeps its previous look.
+  document.body.classList.toggle('host-screen', Boolean(state.isHost));
+  document.body.classList.toggle('in-lobby', Boolean(state.isHost));
   const joinUrl = `${location.origin}/?room=${state.code}`;
   const players = state.players || [];
-  let html = `<div class="panel">
-    <h3 style="text-align:center">Room code</h3>
+  const cardColours = ['#ef4444', '#2563eb', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#f97316'];
+  let html = `<div class="panel${state.isHost ? ' host-lobby glass' : ''}">
+    <h3 style="text-align:center">${state.isHost ? '📱 Scan · Join · Play — room code' : 'Room code'}</h3>
     <div class="roomcode">${esc(state.code)}</div>`;
   if (state.isHost) {
-    html += `<h3 style="text-align:center">📱 Players scan to join (Android &amp; iPhone)</h3>
-      <div class="qr" id="qrBox"></div>
+    html += `<h3 style="text-align:center">Players scan to join (Android &amp; iPhone) — no login needed</h3>
+      <div class="qrframe"><div class="qr" id="qrBox"></div></div>
       <p class="sharelink">${esc(joinUrl)}</p>
       <div class="btnrow"><button id="copyLinkBtn" type="button">Copy join link</button></div>`;
   }
   html += `<h3>Players joined (${state.playerCount}/${state.maxPlayers})</h3>
-    <ul class="players">${players.map(p => `<li><span class="grow">${playerLabel(p)}${state.me && p.id === state.me.id ? ' (you)' : ''}</span>${
-      state.isHost && !p.isHostPlayer && !p.computer
-        ? `<button type="button" data-remove="${esc(p.id)}">Remove</button>` : ''}</li>`).join('')
+    <ul class="players">${players.map((p, i) => state.isHost
+      ? `<li class="player-card" style="--c:${cardColours[i % cardColours.length]}"><span class="avatar" aria-hidden="true">${esc((p.name || '?').trim().charAt(0).toUpperCase() || '?')}</span><span class="grow">${playerLabel(p)}${state.me && p.id === state.me.id ? ' (you)' : ''}<small>${p.computer ? 'Computer' : p.isHostPlayer ? '👑 Host · playing' : 'Joined ✓'}</small></span>${
+        !p.isHostPlayer && !p.computer
+          ? `<button type="button" data-remove="${esc(p.id)}">Remove</button>` : ''}</li>`
+      : `<li><span class="grow">${playerLabel(p)}${state.me && p.id === state.me.id ? ' (you)' : ''}</span></li>`).join('')
       || '<li><span class="grow note">No players yet.</span></li>'}</ul>`;
   if (state.isHost) {
-    html += `<button id="startBtn" class="primary big" ${state.playerCount < 1 ? 'disabled' : ''}>
-      ${state.playerCount < 1 ? 'Waiting for at least 1 player…' : `▶ Start game (${state.playerCount}/${state.maxPlayers} joined)`}</button>
-      <p class="note" style="text-align:center">Players can still join after you start, up to ${state.maxPlayers}.</p>`;
+    html += `<button id="startBtn" class="primary big gold-btn start-gold" ${state.playerCount < 1 ? 'disabled' : ''}>
+      ${state.playerCount < 1 ? 'Waiting for at least 1 player…' : `🚀 &nbsp;START GAME (${state.playerCount}/${state.maxPlayers} joined)`}</button>
+      <p class="note" style="text-align:center">Players can still join after you start, up to ${state.maxPlayers}.</p>
+      <div class="watermark">Christina Augustine presents Dare 2 Truth game!</div>`;
   } else {
     html += '<p class="waiting">⏳ Waiting for the host to start…<br>Reply with a complete sentence — but don\'t answer the question!</p>';
   }
@@ -472,6 +489,7 @@ function resultsHtml() {
 
 function renderQuestion() {
   document.body.classList.add('playing');
+  document.body.classList.remove('host-screen', 'in-lobby');
   const s = state.settings;
   const me = state.me;
   let html = `<div class="hud">
@@ -530,6 +548,7 @@ function renderQuestion() {
 
 function renderResults() {
   document.body.classList.add('playing');
+  document.body.classList.remove('host-screen', 'in-lobby');
   let html = `<div class="question">${esc(state.question || '')}</div>` + resultsHtml() + stripHtml();
   if (state.isHost) {
     html += `<button id="nextBtn" class="primary big" type="button">${
@@ -546,7 +565,7 @@ function renderResults() {
 }
 
 function renderFinished() {
-  document.body.classList.remove('playing');
+  document.body.classList.remove('playing', 'host-screen', 'in-lobby');
   const outcome = state.outcome || { winners: [], message: 'Game finished.' };
   const winners = outcome.winners || [];
   const pointsOf = name => {

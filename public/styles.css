@@ -112,3 +112,78 @@ body.playing .status{font-size:12.5px;margin:2px 0}
 .confetti i{position:absolute;top:-14px;width:9px;height:14px;animation:fall 2.8s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(720deg);opacity:.15}}
 @media (max-height:720px){.card{padding:12px;margin:9px 0}h1{font-size:29px}.question{font-size:clamp(20px,5.6vw,26px)}}
+
+/* ===== v1.3 standard Game Theme — HOST screens only =====
+   Royal navy/gold (Business host-theme reference): presents line, gold
+   logo, animated Truth/Dare question-card hero, glass/gold login &
+   config cards and toggles, lobby QR gold frame, player cards, gold
+   START, watermark. Scoped to body.host-screen (login/config/host
+   lobby, set in app.js) so the player join landing and the playing
+   screens keep their previous look exactly. */
+body.host-screen{background:radial-gradient(600px 340px at 50% -60px,rgba(245,197,66,.35),transparent 60%),radial-gradient(500px 500px at 110% 30%,rgba(37,99,235,.35),transparent 60%),radial-gradient(500px 500px at -10% 85%,rgba(168,85,247,.22),transparent 60%),linear-gradient(180deg,#0a1f4d,#071633 55%,#04102b);color:#fff8e6}
+body.host-screen::before{content:"";position:fixed;inset:0;background-image:radial-gradient(rgba(255,223,126,.5) 1px,transparent 1.6px);background-size:74px 74px;opacity:.35;pointer-events:none}
+body.host-screen .wrap{position:relative;z-index:1;max-width:480px}
+body.host-screen .presents{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:#ffe9a8;margin-top:14px}
+body.host-screen h1.logo{font-size:46px;line-height:1.05;margin:6px 0 2px;font-weight:900;letter-spacing:.03em;background:linear-gradient(180deg,#fff6c9,#f5c542 55%,#b97e0a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45)) drop-shadow(0 10px 22px rgba(245,197,66,.25))}
+body.host-screen .sub{color:#dbeafe;font-size:13px;letter-spacing:.06em}
+body.host-screen .ver{border-color:rgba(245,197,66,.55);color:#ffe9a8;background:rgba(0,0,0,.25)}
+/* animated hero: Truth vs Dare question cards */
+.hero-anim{display:none}
+body.host-screen:not(.in-lobby) .hero-anim{display:block;position:relative;height:172px;margin:6px 0 2px}
+.qcard{position:absolute;top:14px;width:138px;height:142px;border-radius:18px;padding:12px 10px;text-align:center;border:2px solid rgba(245,197,66,.85);box-shadow:0 24px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.45);animation:qfloat 3.4s ease-in-out infinite}
+.q-truth{left:calc(50% - 152px);transform:rotate(-8deg);background:linear-gradient(160deg,#0ea5e9,#1d4ed8 70%,#172554)}
+.q-dare{right:calc(50% - 152px);transform:rotate(8deg);background:linear-gradient(160deg,#f43f5e,#b91c1c 70%,#450a0a);animation-delay:.8s}
+.qmark{display:block;font-size:44px;font-weight:900;line-height:1;color:#ffec9e;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.qword{display:block;font-size:21px;font-weight:900;letter-spacing:.14em;color:#fff;margin:2px 0 5px}
+.qline{display:block;font-size:12.5px;line-height:1.35;color:#e0f2fe;font-style:italic}
+.qcentre{position:absolute;left:50%;top:58px;transform:translateX(-50%);width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:radial-gradient(circle at 35% 30%,#fff6c9,#f5c542 60%,#b97e0a);border:2px solid #ffec9e;box-shadow:0 14px 28px rgba(0,0,0,.5);animation:qhop 2.6s ease-in-out infinite;z-index:2}
+.qchip{position:absolute;z-index:3;background:linear-gradient(135deg,#fff6c9,#f5c542);color:#3a2400;font-weight:900;font-size:11.5px;border:1.5px solid #ffec9e;border-radius:999px;padding:4px 10px;box-shadow:0 10px 18px rgba(0,0,0,.4);animation:qfloat 4s ease-in-out infinite;white-space:nowrap}
+.qc1{left:2px;bottom:16px;transform:rotate(-6deg)}
+.qc2{right:2px;bottom:38px;transform:rotate(5deg);animation-delay:.7s}
+.qc3{left:50%;bottom:0;transform:translateX(-50%);animation-delay:1.2s}
+@keyframes qfloat{0%,100%{margin-top:0}50%{margin-top:-9px}}
+@keyframes qhop{0%,100%{transform:translateX(-50%) translateY(0) scale(1,1)}35%{transform:translateX(-50%) translateY(-13px) scale(.96,1.05)}55%{transform:translateX(-50%) translateY(0) scale(1.06,.92)}}
+/* glass/gold cards, inputs, chips, toggles */
+body.host-screen .card.glass,body.host-screen #rulesCard,body.host-screen .panel.host-lobby{background:linear-gradient(165deg,rgba(255,255,255,.16),rgba(255,255,255,.06));border:1.5px solid rgba(245,197,66,.65);border-radius:24px;padding:18px;backdrop-filter:blur(10px);box-shadow:0 24px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+body.host-screen .card.glass h2,body.host-screen .panel.host-lobby h3{color:#ffdf7e}
+body.host-screen .card-sub{color:#dbeafe;font-size:13px;margin:-4px 0 8px}
+body.host-screen #loginCard label,body.host-screen #hostCard label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#ffe9a8;font-weight:800}
+body.host-screen #loginCard label input,body.host-screen #hostCard label input:not([type=checkbox]){padding:14px 15px;border-radius:14px;border:1.5px solid rgba(255,223,126,.55);background:rgba(3,10,30,.72);color:#fff;font-size:16px;outline:none;text-transform:none;letter-spacing:normal}
+body.host-screen #loginCard label input:focus,body.host-screen #hostCard label input:focus{border-color:#f5c542;box-shadow:0 0 0 3px rgba(245,197,66,.25)}
+body.host-screen #hostCard .field-hint{text-transform:none;letter-spacing:normal;font-weight:600;color:#bfdbfe}
+body.host-screen #hostCard .lbl{color:#ffdf7e}
+body.host-screen #hostCard .chip{border:1.5px solid rgba(255,255,255,.25);background:linear-gradient(165deg,rgba(255,255,255,.14),rgba(255,255,255,.05));color:#fff;font-weight:800;border-radius:16px;padding:11px 14px}
+body.host-screen #hostCard .chip.on{border-color:#f5c542;background:linear-gradient(165deg,rgba(245,197,66,.5),rgba(245,197,66,.18));color:#fff6c9;box-shadow:0 0 0 2px rgba(245,197,66,.35),0 10px 22px rgba(0,0,0,.3)}
+body.host-screen #hostCard .toggle-row{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:13px 14px}
+body.host-screen #hostCard .toggle-label{color:#fff}
+body.host-screen #hostCard .toggle-state{color:#bfdbfe;font-weight:700}
+body.host-screen #hostCard .switch{width:74px;height:40px;border:2px solid rgba(255,223,126,.7);background:#334155}
+body.host-screen #hostCard .switch .knob{width:30px;height:30px;background:linear-gradient(145deg,#fff,#cbd5e1);box-shadow:0 4px 10px rgba(0,0,0,.4)}
+body.host-screen #hostCard .switch.on{background:linear-gradient(90deg,#b97e0a,#f5c542)}
+body.host-screen #hostCard .switch.on .knob{left:36px;background:#fff8e6}
+body.host-screen #hostCard .check{text-transform:none;letter-spacing:normal;font-size:15.5px;color:#fff8e6}
+body.host-screen .loggedin-line{background:rgba(245,197,66,.14);border:1px solid rgba(245,197,66,.6);padding:10px 16px;border-radius:999px;margin:14px 0}
+body.host-screen .loggedin{color:#ffec9e}
+body.host-screen .note{color:#bfdbfe}
+body.host-screen .note a{color:#ffdf7e}
+body.host-screen .gold-btn{border-radius:16px;padding:16px;font-weight:950;letter-spacing:.06em;color:#3a2400;background:linear-gradient(180deg,#ffec9e,#f5c542 55%,#d99a12);box-shadow:0 8px 0 #8a5a00,0 18px 30px rgba(0,0,0,.4)}
+body.host-screen .gold-btn:active{transform:translateY(5px);box-shadow:0 3px 0 #8a5a00}
+body.host-screen .gold-btn:disabled{opacity:.55;transform:none}
+body.host-screen .linkbtn{color:#ffdf7e}
+body.host-screen .collection-brand,.watermark{text-align:center;color:rgba(255,233,168,.78);font-size:12px;font-style:italic;margin-top:16px;letter-spacing:normal}
+/* host lobby: gold QR frame, player cards, gold START */
+body.host-screen.in-lobby .status{background:rgba(245,197,66,.14);border:1px solid rgba(245,197,66,.6);border-radius:18px;padding:10px 14px;color:#dbeafe}
+body.host-screen.in-lobby .status b{color:#ffec9e}
+body.host-screen .host-lobby .roomcode{font-size:42px;font-weight:950;letter-spacing:.22em;color:#ffdf7e;text-shadow:0 4px 0 rgba(0,0,0,.4)}
+body.host-screen .qrframe{display:block;width:fit-content;margin:10px auto;padding:14px;border-radius:26px;background:linear-gradient(145deg,#ffec9e,#f5c542,#a86f00);box-shadow:0 24px 48px rgba(0,0,0,.5)}
+body.host-screen .qrframe .qr{margin:0;border-radius:14px;padding:10px}
+body.host-screen .host-lobby .sharelink{color:#bfdbfe}
+body.host-screen .host-lobby .btnrow button{border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#e0f2fe;border-radius:14px;padding:12px;font-weight:800}
+body.host-screen .host-lobby ul.players{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-height:340px;overflow:auto;padding:2px}
+body.host-screen .host-lobby ul.players li.player-card{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border:1.5px solid var(--c,#f5c542);border-radius:18px;padding:11px;font-weight:900;color:#fff;overflow-wrap:anywhere}
+body.host-screen .host-lobby .avatar{flex:0 0 auto;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:950;color:#fff;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.85),var(--c,#f5c542) 48%,#111827 140%);border:1.5px solid #111827}
+body.host-screen .host-lobby .player-card small{display:block;color:#bfdbfe;font-weight:700;font-size:12px}
+body.host-screen .host-lobby ul.players button{border:1.5px solid rgba(255,223,126,.7);color:#ffec9e;border-radius:10px}
+body.host-screen .start-gold{font-size:18px}
+@media(max-width:380px){body.host-screen h1.logo{font-size:38px}.qcard{width:122px;height:132px}.q-truth{left:calc(50% - 136px)}.q-dare{right:calc(50% - 136px)}body.host-screen .host-lobby ul.players{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.qcard,.qcentre,.qchip{animation:none}}

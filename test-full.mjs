@@ -64,9 +64,9 @@ try {
     await sleep(100);
   }
   const health = await req('/health');
-  t('health ok + version', health.status === 200 && health.data.version === '1.2' && health.data.centralHostConfigured === true);
+  t('health ok + version', health.status === 200 && health.data.version === '1.3' && health.data.centralHostConfigured === true);
   const home = await req('/');
-  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.2'));
+  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.3'));
   t('screen1 login only markers', home.data.includes('id="loginCard"') && home.data.includes('Player? Join with room code') && home.data.includes('id="configView" hidden'));
   const appJsFlow = await req('/app.js');
   t('host flow screens in app.js', typeof appJsFlow.data === 'string' && appJsFlow.data.includes('✅ Super Admin logged in') && appJsFlow.data.includes('Screen 3 = Join QR code') && appJsFlow.data.includes('Join game — No login needed'));

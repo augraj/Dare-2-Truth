@@ -1,6 +1,6 @@
 # Dare 2 Truth — Christina Augustine's Games
 
-Full multiplayer Version 1.1. Up to 500 players join by QR code or room
+Full multiplayer Version 1.3. Standard Game Theme host screens (royal navy/gold, presents + gold logo, animated Truth/Dare question-card hero, glass/gold login & config, gold QR frame/player cards/gold START lobby, watermark); player join and playing screens unchanged. Up to 500 players join by QR code or room
 code with a name and no player login. System asks a random question;
 reply in time with a complete sentence but do NOT answer the question.
 Knocked out for answering, no reply, one word/too short, repeated reply,
