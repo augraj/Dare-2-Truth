@@ -20,7 +20,7 @@
   <header class="hero">
     <div class="brand presents">Christina Augustine presents</div>
     <h1 class="logo">DARE 2 TRUTH</h1>
-    <p class="sub" id="pageSub">Don't answer the question! · up to 500 players · <span class="ver">Version 1.5</span></p>
+    <p class="sub" id="pageSub">Don't answer the question! · up to 500 players · <span class="ver">Version 1.6</span></p>
     <!-- Animated host-screen hero (login + config only; hidden on the
          player join landing and while playing): Truth vs Dare question
          cards. Pure decoration, aria-hidden, no ids/handlers. -->
@@ -59,6 +59,7 @@
           <button id="forgotBtn" class="primary">Reset my password</button>
         </div>
         <p class="note">Only the super admin and friends he activates can host. Friend hosts are managed centrally at <a href="https://augustinesgames.onrender.com" target="_blank" rel="noopener">augustinesgames.onrender.com</a> — one user ID &amp; password for all of Christina Augustine's Games. Players join with QR code — no login needed.</p>
+        <a class="other-games-link" href="https://augustinesgames.onrender.com">🏠 Play Other Games</a>
       </div>
     </div>
 
@@ -119,6 +120,7 @@
       </label>
       <button id="createBtn" class="primary big gold-btn">✨ &nbsp;CREATE ROOM &amp; QR CODE</button>
       <p class="note" id="createHint">Create the room, then players scan the QR code from Android or iPhone — no login, no app download.</p>
+      <a class="other-games-link" href="https://augustinesgames.onrender.com">🏠 Play Other Games</a>
     </div>
 
     </div><!-- /configView -->
@@ -153,7 +155,7 @@
 
     <button id="playerJoinToggle" class="linkbtn host-toggle" type="button">Player? Join with room code</button>
     <button id="hostToggleBtn" class="linkbtn host-toggle" type="button" aria-expanded="false" hidden>Host? Log in</button>
-    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.5 · 24 Dec 2026</footer>
+    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.6 · 24 Dec 2026</footer>
   </section>
 
   <section id="gameView" hidden>
@@ -161,7 +163,8 @@
     <div id="playBox"></div>
     <div id="panelBox"></div>
     <button id="leaveBtn" class="ghost">Leave / go to main page</button>
-    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.5 · 24 Dec 2026</footer>
+    <span id="otherGamesInGame" hidden><a class="other-games-link" href="https://augustinesgames.onrender.com" target="_blank" rel="noopener">🏠 Play Other Games</a></span>
+    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.6 · 24 Dec 2026</footer>
   </section>
 
   <p id="toast" class="toast" role="alert" hidden></p>

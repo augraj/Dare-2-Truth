@@ -503,7 +503,7 @@ function renderLobby() {
   } else {
     html += '<p class="waiting">⏳ Waiting for the host to start…<br>Reply with a complete sentence — but don\'t answer the question!</p>';
   }
-  html += '</div>';
+  html += '<a class="other-games-link" href="https://augustinesgames.onrender.com">🏠 Play Other Games</a></div>';
   $('playBox').innerHTML = html;
   $('panelBox').innerHTML = '';
   const qrBox = $('qrBox');
@@ -670,6 +670,7 @@ function renderGame() {
     `<b>${esc(state.title)}</b> · Room <b>${esc(state.code)}</b> · ${state.playerCount}/${state.maxPlayers} players<br>${settingsLine()}`;
   const phaseKey = state.phase + ':' + state.round;
   const phaseChanged = phaseKey !== lastPhaseKey;
+  const og = $('otherGamesInGame'); if (og) og.hidden = state.phase === 'lobby';
   if (state.phase === 'lobby') renderLobby();
   else if (state.phase === 'question') {
     // Keep the player's typed reply across polls of the same question.
