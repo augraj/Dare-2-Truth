@@ -14,6 +14,42 @@ function servePwa(pathname, res) {
   res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
   return res.end(Buffer.from(b64, 'base64'));
 }
+/* How to Play demo video (36s): ships as base64 text
+   (public/how-video-data.js) for text upload, decoded once here.
+   Served at /how-to-play.mp4 (with Range for phone seeking) and
+   poster at /how-to-play.jpg. */
+const HOW_VIDEO = require('./public/how-video-data.js');
+const HOW_MP4 = Buffer.from(HOW_VIDEO.mp4, 'base64');
+const HOW_POSTER = Buffer.from(HOW_VIDEO.poster, 'base64');
+function serveHowVideo(req, pathname, res) {
+  const cache = 'public, max-age=86400';
+  if (pathname === '/how-to-play.jpg') {
+    res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': cache,
+      'Content-Length': HOW_POSTER.length });
+    return res.end(req.method === 'HEAD' ? undefined : HOW_POSTER);
+  }
+  const total = HOW_MP4.length;
+  const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || '').trim());
+  if (m && (m[1] !== '' || m[2] !== '')) {
+    let start, end;
+    if (m[1] === '') { start = Math.max(0, total - parseInt(m[2], 10)); end = total - 1; }
+    else {
+      start = parseInt(m[1], 10);
+      end = m[2] === '' ? total - 1 : Math.min(parseInt(m[2], 10), total - 1);
+    }
+    if (start > end || start >= total) {
+      res.writeHead(416, { 'Content-Range': `bytes */${total}`, 'Accept-Ranges': 'bytes' });
+      return res.end();
+    }
+    res.writeHead(206, { 'Content-Type': 'video/mp4', 'Cache-Control': cache,
+      'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${start}-${end}/${total}`,
+      'Content-Length': end - start + 1 });
+    return res.end(req.method === 'HEAD' ? undefined : HOW_MP4.subarray(start, end + 1));
+  }
+  res.writeHead(200, { 'Content-Type': 'video/mp4', 'Cache-Control': cache,
+    'Accept-Ranges': 'bytes', 'Content-Length': total });
+  return res.end(req.method === 'HEAD' ? undefined : HOW_MP4);
+}
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -21,7 +57,7 @@ const L = require('./game-logic');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const VERSION = '1.6';
+const VERSION = '1.7';
 const rooms = new Map();
 
 // Host login (central Manage Host, same pattern as Word Antakshari):
@@ -686,6 +722,8 @@ const server = http.createServer(async (req, res) => {
     });
     if (url.pathname === '/manifest.webmanifest' || url.pathname === '/icon-192.png' || url.pathname === '/icon-512.png')
       return servePwa(url.pathname, res);
+    if (url.pathname === '/how-to-play.mp4' || url.pathname === '/how-to-play.jpg')
+      return serveHowVideo(req, url.pathname, res);
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
     const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     const full = path.join(PUBLIC, path.normalize(file));

@@ -20,7 +20,7 @@
   <header class="hero">
     <div class="brand presents">Christina Augustine presents</div>
     <h1 class="logo">DARE 2 TRUTH</h1>
-    <p class="sub" id="pageSub">Don't answer the question! · up to 500 players · <span class="ver">Version 1.6</span></p>
+    <p class="sub" id="pageSub">Don't answer the question! · up to 500 players · <span class="ver">Version 1.7</span></p>
     <!-- Animated host-screen hero (login + config only; hidden on the
          player join landing and while playing): Truth vs Dare question
          cards. Pure decoration, aria-hidden, no ids/handlers. -->
@@ -141,21 +141,19 @@
 
     <div class="card rules" id="rulesCard" hidden>
       <h2>How to play</h2>
+      <video class="how-video" controls playsinline preload="none" poster="/how-to-play.jpg" src="/how-to-play.mp4"></video>
       <ul>
-        <li><b>1 to 500 players</b> join by scanning the QR code or entering the room code with their name — no login.</li>
-        <li>System asks a random question. Reply in time with a <b>complete sentence — but do NOT answer the question!</b></li>
-        <li>Example — Q: <i>What is your favourite colour?</i> ✅ “I enjoy walking in the park.” ❌ “My favourite colour is blue.”</li>
-        <li>💀 <b>Knocked out</b> for: answering the question, no reply in time, one word / too short, same reply repeated, gibberish text, or an incomplete sentence like “I am planning to”.</li>
-        <li>⭐ Safe reply = <b>100 points + speed bonus up to 50</b>. Knocked out / no reply = 0 that round.</li>
-        <li>🏆 <b>Fixed Questions:</b> all survivors after the host's number of questions are winners. 👑 <b>Till Full Knock Out:</b> play till 1 winner remains.</li>
-        <li>⏹ Host can <b>End Game anytime</b> — winner is highest points among players still alive.</li>
-        <li>🤖 Host can switch <b>Computer Players ON</b> to add computer players along with real players.</li>
+        <li>📱 <b>Scan the QR code</b> to join — up to <b>500 players</b>, just your name, no login.</li>
+        <li>🎭 A <b>tricky question</b> appears — reply in time with a complete sentence, but do <b>NOT answer</b> it!</li>
+        <li>💀 <b>Knocked out</b> if you answer the question, repeat a reply, or reply in one word.</li>
+        <li>⭐ <b>Points for safe replies</b> — faster safe replies earn more.</li>
+        <li>👑 <b>Last player standing wins!</b></li>
       </ul>
     </div>
 
     <button id="playerJoinToggle" class="linkbtn host-toggle" type="button">Player? Join with room code</button>
     <button id="hostToggleBtn" class="linkbtn host-toggle" type="button" aria-expanded="false" hidden>Host? Log in</button>
-    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.6 · 24 Dec 2026</footer>
+    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.7 · 24 Dec 2026</footer>
   </section>
 
   <section id="gameView" hidden>
@@ -164,7 +162,7 @@
     <div id="panelBox"></div>
     <button id="leaveBtn" class="ghost">Leave / go to main page</button>
     <span id="otherGamesInGame" hidden><a class="other-games-link" href="https://augustinesgames.onrender.com" target="_blank" rel="noopener">🏠 Play Other Games</a></span>
-    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.6 · 24 Dec 2026</footer>
+    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.7 · 24 Dec 2026</footer>
   </section>
 
   <p id="toast" class="toast" role="alert" hidden></p>

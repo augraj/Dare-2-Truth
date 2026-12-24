@@ -64,9 +64,21 @@ try {
     await sleep(100);
   }
   const health = await req('/health');
-  t('health ok + version', health.status === 200 && health.data.version === '1.6' && health.data.centralHostConfigured === true);
+  t('health ok + version', health.status === 200 && health.data.version === '1.7' && health.data.centralHostConfigured === true);
   const home = await req('/');
-  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.6') && !home.data.includes('Version 1.5'));
+  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·') && !home.data.includes('Version 1.5'));
+  /* How to Play demo video (v1.7): video + brief points replace long text. */
+  t('home How to Play video tag', home.data.includes('<video class="how-video" controls playsinline preload="none" poster="/how-to-play.jpg" src="/how-to-play.mp4">'));
+  t('home How to Play brief points', home.data.includes('Scan the QR code') && home.data.includes('tricky question') && home.data.includes('Knocked out') && home.data.includes('Points for safe replies') && home.data.includes('Last player standing wins'));
+  t('home long How to Play text gone', !home.data.includes('favourite colour is blue') && !home.data.includes('gibberish text, or an incomplete sentence'));
+  const howMp4 = await fetch(base + '/how-to-play.mp4');
+  const howBytes = Buffer.from(await howMp4.arrayBuffer());
+  t('how-to-play.mp4 200 video/mp4 ranges+cache', howMp4.status === 200 && howMp4.headers.get('content-type') === 'video/mp4' && howMp4.headers.get('accept-ranges') === 'bytes' && (howMp4.headers.get('cache-control') || '').includes('max-age=86400') && howBytes.length > 1000000 && howBytes.subarray(4, 8).toString() === 'ftyp');
+  const howRange = await fetch(base + '/how-to-play.mp4', { headers: { Range: 'bytes=0-99' } });
+  t('how-to-play.mp4 Range 206', howRange.status === 206 && howRange.headers.get('content-range') === `bytes 0-99/${howBytes.length}` && Buffer.from(await howRange.arrayBuffer()).length === 100);
+  const howPoster = await fetch(base + '/how-to-play.jpg');
+  const posterBytes = Buffer.from(await howPoster.arrayBuffer());
+  t('how-to-play.jpg poster jpeg', howPoster.status === 200 && howPoster.headers.get('content-type') === 'image/jpeg' && posterBytes[0] === 0xff && posterBytes[1] === 0xd8);
   t('screen1 login only markers', home.data.includes('id="loginCard"') && home.data.includes('Player? Join with room code') && home.data.includes('id="configView" hidden'));
   const appJsFlow = await req('/app.js');
   t('host flow screens in app.js', typeof appJsFlow.data === 'string' && appJsFlow.data.includes('✅ Super Admin logged in') && appJsFlow.data.includes('Screen 3 = Join QR code') && appJsFlow.data.includes('Join game — No login needed'));
