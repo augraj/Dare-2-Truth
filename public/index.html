@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#0a1030">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dare 2 Truth">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <title>Dare 2 Truth — Christina Augustine's Games</title>
 <link rel="stylesheet" href="/styles.css">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -12,7 +20,7 @@
   <header class="hero">
     <div class="brand presents">Christina Augustine presents</div>
     <h1 class="logo">DARE 2 TRUTH</h1>
-    <p class="sub" id="pageSub">Don't answer the question! · up to 500 players · <span class="ver">Version 1.4</span></p>
+    <p class="sub" id="pageSub">Don't answer the question! · up to 500 players · <span class="ver">Version 1.5</span></p>
     <!-- Animated host-screen hero (login + config only; hidden on the
          player join landing and while playing): Truth vs Dare question
          cards. Pure decoration, aria-hidden, no ids/handlers. -->
@@ -145,7 +153,7 @@
 
     <button id="playerJoinToggle" class="linkbtn host-toggle" type="button">Player? Join with room code</button>
     <button id="hostToggleBtn" class="linkbtn host-toggle" type="button" aria-expanded="false" hidden>Host? Log in</button>
-    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.4 · 24 Dec 2026</footer>
+    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.5 · 24 Dec 2026</footer>
   </section>
 
   <section id="gameView" hidden>
@@ -153,7 +161,7 @@
     <div id="playBox"></div>
     <div id="panelBox"></div>
     <button id="leaveBtn" class="ghost">Leave / go to main page</button>
-    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.4 · 24 Dec 2026</footer>
+    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.5 · 24 Dec 2026</footer>
   </section>
 
   <p id="toast" class="toast" role="alert" hidden></p>

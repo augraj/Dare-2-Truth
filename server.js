@@ -1,5 +1,19 @@
 'use strict';
 const http = require('http');
+
+/* PWA: Add to Home Screen opens true full screen (no address bar).
+   Icons ship as base64 text (public/icon-data.js) for text upload. */
+const PWA_ICONS = require('./public/icon-data.js');
+const PWA_MANIFEST = {"name": "Dare 2 Truth \u2014 Christina Augustine's Games", "short_name": "Dare 2 Truth", "start_url": "/", "scope": "/", "display": "fullscreen", "orientation": "portrait", "background_color": "#0a1030", "theme_color": "#0a1030", "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"}, {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]};
+function servePwa(pathname, res) {
+  if (pathname === '/manifest.webmanifest') {
+    res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'public, max-age=86400' });
+    return res.end(JSON.stringify(PWA_MANIFEST));
+  }
+  const b64 = pathname === '/icon-192.png' ? PWA_ICONS.icon192 : PWA_ICONS.icon512;
+  res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' });
+  return res.end(Buffer.from(b64, 'base64'));
+}
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -7,7 +21,7 @@ const L = require('./game-logic');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const VERSION = '1.4';
+const VERSION = '1.5';
 const rooms = new Map();
 
 // Host login (central Manage Host, same pattern as Word Antakshari):
@@ -670,6 +684,8 @@ const server = http.createServer(async (req, res) => {
       ok: true, game: 'Dare 2 Truth', version: VERSION,
       centralHostConfigured: Boolean(CENTRAL_SECRET),
     });
+    if (url.pathname === '/manifest.webmanifest' || url.pathname === '/icon-192.png' || url.pathname === '/icon-512.png')
+      return servePwa(url.pathname, res);
     if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url);
     const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
     const full = path.join(PUBLIC, path.normalize(file));

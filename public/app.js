@@ -1,4 +1,4 @@
-/* ---- Fullscreen (v1.4): first tap/click anywhere enters fullscreen
+/* ---- Fullscreen (v1.5): first tap/click anywhere enters fullscreen
    automatically (browsers require a user tap, so it cannot start on
    page load). Covers every screen: host login, configuration, Join
    Room QR lobby, player join and the game. Small gold ⛶ icon exits /
@@ -56,6 +56,7 @@
     '#loginForm button[type="submit"],#createForm button[type="submit"]';
   document.addEventListener('click', (e) => {
     if (e.target.closest('#fullscreenBtn')) return;
+    if (e.target.closest('input, select, textarea')) return; // typing fields: no fullscreen jump
     if (e.target.closest(MAIN_ACTION)) { manualExit = false; enterFs(); return; }
     if (!manualExit) enterFs();
   }, true);
