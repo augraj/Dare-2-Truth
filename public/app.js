@@ -295,7 +295,7 @@ $('createBtn').onclick = async () => {
     const data = await api('/api/rooms', {
       method: 'POST',
       body: {
-        title: $('titleInput').value.trim(),
+        eventName: $('eventNameInput').value.trim(),
         maxPlayers, audience, mode, fixedCount, seconds,
         computerPlayers: computerOn, computerCount,
         hostPlays: $('hostPlaysInput').checked,
@@ -391,6 +391,7 @@ function leaveGame() {
   document.body.classList.remove('playing');
   $('endConfirm').hidden = true;
   localStorage.removeItem('dt_session');
+  $('eventBanner').hidden = true;
   $('gameView').hidden = true;
   $('homeView').hidden = false;
   renderAuth();
@@ -666,8 +667,11 @@ function renderFinished() {
 
 function renderGame() {
   if (!state) return;
+  const banner = $('eventBanner');
+  banner.textContent = state.eventName || state.title || 'Dare 2 Truth Night';
+  banner.hidden = false;
   $('statusBar').innerHTML =
-    `<b>${esc(state.title)}</b> · Room <b>${esc(state.code)}</b> · ${state.playerCount}/${state.maxPlayers} players<br>${settingsLine()}`;
+    `Room <b>${esc(state.code)}</b> · ${state.playerCount}/${state.maxPlayers} players<br>${settingsLine()}`;
   const phaseKey = state.phase + ':' + state.round;
   const phaseChanged = phaseKey !== lastPhaseKey;
   const og = $('otherGamesInGame'); if (og) og.hidden = state.phase === 'lobby';

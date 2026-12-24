@@ -57,7 +57,7 @@ const L = require('./game-logic');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const VERSION = '1.7';
+const VERSION = '1.8';
 const rooms = new Map();
 
 // Host login (central Manage Host, same pattern as Word Antakshari):
@@ -199,6 +199,13 @@ function roomCode() {
 }
 function cleanName(v) {
   return String(v || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+}
+// v1.8 Event Name: host-entered at configuration, shown in gold at
+// the top of the lobby + game screen for host and players alike.
+const DEFAULT_EVENT_NAME = 'Dare 2 Truth Night';
+function cleanEventName(v) {
+  return String(v || '').replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/[<>&"'`]/g, '').trim().replace(/\s+/g, ' ').slice(0, 40).trim();
 }
 function bump(room) { room.version = (room.version || 0) + 1; }
 function parseIntIn(value, min, max) {
@@ -378,6 +385,7 @@ function publicState(room, { hostToken, playerToken }) {
     serverTime: Date.now(),
     code: room.code,
     title: room.title,
+    eventName: room.eventName || room.title || DEFAULT_EVENT_NAME,
     phase: room.phase, // lobby | question | results | finished
     isHost,
     hostUsername: room.hostUsername || '',
@@ -543,10 +551,13 @@ async function handleApi(req, res, url) {
       if (result.kind === 'setup') return sendJson(req, res, 503, { error: CENTRAL_SETUP_MSG, code: 'setup_pending' });
       if (result.kind !== 'ok') return sendJson(req, res, 503, { error: CENTRAL_DOWN_MSG, code: 'central_unavailable', retry: true });
     }
+    const eventName = cleanEventName(body.eventName !== undefined ? body.eventName : body.title)
+      || DEFAULT_EVENT_NAME;
     const room = {
       code: roomCode(),
       hostToken: id(),
-      title: cleanName(body.title) || 'Dare 2 Truth',
+      eventName,
+      title: eventName,
       maxPlayers, audience, mode, fixedCount, seconds, computerCount,
       version: 0,
       nameSet: new Set(),
@@ -578,6 +589,7 @@ async function handleApi(req, res, url) {
       hostToken: room.hostToken,
       playerToken: hostPlayer ? hostPlayer.token : null,
       playerId: hostPlayer ? hostPlayer.id : null,
+      eventName: room.eventName,
       maxPlayers: room.maxPlayers,
     });
   }
@@ -746,4 +758,4 @@ setInterval(() => {
 if (require.main === module) {
   server.listen(PORT, () => console.log(`Dare 2 Truth listening on http://localhost:${PORT}`));
 }
-module.exports = { server, __test: { rooms, resolveRound, startQuestion, resetGame } };
+module.exports = { server, __test: { rooms, resolveRound, startQuestion, resetGame, cleanEventName, DEFAULT_EVENT_NAME } };

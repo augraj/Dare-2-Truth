@@ -64,9 +64,9 @@ try {
     await sleep(100);
   }
   const health = await req('/health');
-  t('health ok + version', health.status === 200 && health.data.version === '1.7' && health.data.centralHostConfigured === true);
+  t('health ok + version', health.status === 200 && health.data.version === '1.8' && health.data.centralHostConfigured === true);
   const home = await req('/');
-  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·') && !home.data.includes('Version 1.5'));
+  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.8') && !home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·'));
   /* How to Play demo video (v1.7): video + brief points replace long text. */
   t('home How to Play video tag', home.data.includes('<video class="how-video" controls playsinline preload="none" poster="/how-to-play.jpg" src="/how-to-play.mp4">'));
   t('home How to Play brief points', home.data.includes('Scan the QR code') && home.data.includes('tricky question') && home.data.includes('Knocked out') && home.data.includes('Points for safe replies') && home.data.includes('Last player standing wins'));
@@ -83,8 +83,23 @@ try {
   const appJsFlow = await req('/app.js');
   t('host flow screens in app.js', typeof appJsFlow.data === 'string' && appJsFlow.data.includes('✅ Super Admin logged in') && appJsFlow.data.includes('Screen 3 = Join QR code') && appJsFlow.data.includes('Join game — No login needed'));
   t('home computer toggle + host setup', home.data.includes('computerToggle') && home.data.includes('Till Full Knock Out'));
+  /* Event Name (v1.8): config field near top, banner atop game view. */
+  t('v1.8 event name field exact label + maxlength 40 + placeholder',
+    home.data.includes('Event Name (blank = Dare 2 Truth Night)') &&
+    home.data.includes('id="eventNameInput" maxlength="40" placeholder="Dare 2 Truth Night"') &&
+    home.data.indexOf('eventNameInput') < home.data.indexOf('audienceChips'));
+  t('v1.8 event banner element above status bar',
+    home.data.includes('<div id="eventBanner" class="event-banner" hidden></div>') &&
+    home.data.indexOf('eventBanner') < home.data.indexOf('statusBar'));
+  const styles = await req('/styles.css');
+  t('v1.8 event banner style dark navy thick gold bold gold',
+    styles.data.includes('.event-banner{') && styles.data.includes('border:3px solid #f5c542') &&
+    styles.data.includes('color:#ffd54f') && styles.data.includes('#071633'));
   const appJs = await req('/app.js');
   t('join landing text in client', appJs.data.includes('Join game — No login needed') && appJs.data.includes('Host? Log in'));
+  t('v1.8 client sends eventName + renders banner from state',
+    appJs.data.includes("eventName: $('eventNameInput').value.trim()") &&
+    appJs.data.includes("banner.textContent = state.eventName || state.title || 'Dare 2 Truth Night'"));
   t('new join link wins over saved room', appJs.data.includes("session.code !== joinCode"));
   t('v1.6 fullscreen first-tap + gold icon + manual-exit respected', appJs.data.includes('fullscreenBtn') && appJs.data.includes('⛶') && appJs.data.includes('manualExit') && appJs.data.includes('#loginBtn,#createBtn,#startBtn,#joinBtn'));
   t('v1.6 Play Other Games: login+config same-tab, in-game new-tab (home)', (home.data.match(/other-games-link" href="https:\/\/augustinesgames\.onrender\.com">🏠 Play Other Games/g) || []).length === 2 && home.data.includes('other-games-link" href="https://augustinesgames.onrender.com" target="_blank" rel="noopener">🏠 Play Other Games'));
@@ -110,11 +125,12 @@ try {
 
   // --- fixed mode, host + computer + real QR players ---
   const room1 = await req('/api/rooms', { method: 'POST', auth, body: {
-    title: 'Family Night', maxPlayers: 500, audience: 'family', mode: 'fixed',
+    eventName: 'Family Night', maxPlayers: 500, audience: 'family', mode: 'fixed',
     fixedCount: 2, seconds: 30, computerPlayers: true, computerCount: 2,
     hostPlays: true, hostName: 'Augustine',
   } });
   t('room created', room1.status === 201 && room1.data.code.length === 6);
+  t('v1.8 create response carries eventName', room1.data.eventName === 'Family Night');
   const c1 = room1.data.code, h1 = room1.data.hostToken, hostPlayer = room1.data.playerToken;
   const j1 = await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'Priya' } });
   const j2 = await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'Raj' } });
@@ -122,10 +138,14 @@ try {
   t('duplicate name rejected', (await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'priya' } })).status === 409);
   let st = (await req(`/api/rooms/${c1}/state`, { host: h1, player: hostPlayer })).data;
   t('lobby count host+2computer+2real=5', st.playerCount === 5 && st.phase === 'lobby');
+  t('v1.8 host state eventName (+title alias)', st.eventName === 'Family Night' && st.title === 'Family Night');
+  const stPriya = (await req(`/api/rooms/${c1}/state`, { player: j1.data.playerToken })).data;
+  t('v1.8 player state eventName', stPriya.eventName === 'Family Night' && stPriya.isHost === false);
   t('non-host cannot start', (await req(`/api/rooms/${c1}/start`, { method: 'POST', body: {}, player: j1.data.playerToken })).status === 403);
   t('host starts', (await req(`/api/rooms/${c1}/start`, { method: 'POST', body: {}, host: h1 })).status === 200);
   st = (await req(`/api/rooms/${c1}/state`, { host: h1, player: hostPlayer })).data;
   t('question open', st.phase === 'question' && !!st.question && st.round === 1);
+  t('v1.8 eventName still in state during game', st.eventName === 'Family Night');
   const used = new Set();
   const sHost = safeFor(st.question, used); used.add(L.normalize(sHost));
   const sPriya = safeFor(st.question, used); used.add(L.normalize(sPriya));
@@ -228,6 +248,24 @@ try {
   });
   st = (await req(`/api/rooms/${room4.data.code}/state`, { host: room4.data.hostToken })).data;
   t('500-player round resolves', st.phase === 'results' && st.results.length === 500);
+
+  // --- Event Name default / blank / sanitise / max 40 / legacy title ---
+  const mkRoom = body => req('/api/rooms', { method: 'POST', auth, body: {
+    audience: 'family', mode: 'fixed', fixedCount: 1, seconds: 20,
+    computerPlayers: false, hostPlays: true, hostName: 'Augustine', ...body } });
+  const rDefault = await mkRoom({});
+  let stD = (await req(`/api/rooms/${rDefault.data.code}/state`, { host: rDefault.data.hostToken })).data;
+  t('v1.8 blank eventName defaults to Dare 2 Truth Night',
+    rDefault.data.eventName === 'Dare 2 Truth Night' && stD.eventName === 'Dare 2 Truth Night');
+  const rBlank = await mkRoom({ eventName: '   ' });
+  t('v1.8 whitespace-only eventName defaults', rBlank.data.eventName === 'Dare 2 Truth Night');
+  const rMessy = await mkRoom({ eventName: '  <b>Christina</b>   &  "Birthday"  Night!!!  ' });
+  t('v1.8 eventName sanitised (tags/quotes stripped, spaces collapsed)',
+    rMessy.data.eventName === 'bChristina/b Birthday Night!!!');
+  const rLong = await mkRoom({ eventName: 'A'.repeat(80) });
+  t('v1.8 eventName capped at 40 chars', rLong.data.eventName === 'A'.repeat(40));
+  const rLegacy = await mkRoom({ title: 'Legacy Title Night' });
+  t('v1.8 legacy title still accepted as eventName', rLegacy.data.eventName === 'Legacy Title Night');
 
   // friend host can create room (central status ok)
   const room5 = await req('/api/rooms', { method: 'POST', auth: friend.data.authToken, body: {

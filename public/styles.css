@@ -189,6 +189,11 @@ body.host-screen .start-gold{font-size:18px}
 @media(max-width:380px){body.host-screen h1.logo{font-size:38px}.qcard{width:122px;height:132px}.q-truth{left:calc(50% - 136px)}.q-dare{right:calc(50% - 136px)}body.host-screen .host-lobby ul.players{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.qcard,.qcentre,.qchip{animation:none}}
 
+/* v1.8 Event Name banner: dark navy, thick gold border, bold gold,
+   compact at the very top of lobby + game screen (host + players). */
+.event-banner{text-align:center;font-weight:900;letter-spacing:.02em;font-size:clamp(16px,4.6vw,20px);line-height:1.15;padding:7px 12px;margin:2px 0 6px;color:#ffd54f;background:linear-gradient(180deg,#0a1e42,#071633);border:3px solid #f5c542;border-radius:14px;box-shadow:0 8px 22px rgba(2,5,22,.5),inset 0 1px 0 rgba(255,213,79,.35);text-shadow:0 2px 8px rgba(0,0,0,.65);overflow-wrap:anywhere}
+body.playing .event-banner{font-size:clamp(15px,4.4vw,18px);padding:5px 10px;margin:0 0 4px;border-width:2.5px;border-radius:12px}
+
 /* Fullscreen gold icon (all screens) */
 .fullscreen-btn{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:9999;width:38px;height:38px;padding:0;border-radius:50%;border:1.5px solid rgba(255,223,126,.95);background:linear-gradient(180deg,#f7d774,#d99a12);color:#2a1a00;font-size:20px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .fullscreen-btn:active{transform:scale(.96)}
