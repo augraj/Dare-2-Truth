@@ -1,14 +1,23 @@
-/* ---- Fullscreen (v1.5): first tap/click anywhere enters fullscreen
-   automatically (browsers require a user tap, so it cannot start on
-   page load). Covers every screen: host login, configuration, Join
-   Room QR lobby, player join and the game. Small gold ⛶ icon exits /
-   re-enters. A manual exit is respected until the next main action
-   (login / create room / start / join) or the ⛶ icon is tapped. ---- */
-(function initFullscreen() {
+/* ---- Suite chrome: full screen everywhere + gear opening screen +
+   Play Other Games (gear main page). Browsers only allow full screen
+   from a user tap, so: first tap enters; back/quit/leave/login/
+   create/start/join/play-other taps re-enter; returning to the page
+   (pageshow / visibilitychange / focus after blur) tries at once and
+   arms the very next tap if the browser blocks a programmatic
+   request. A manual ⛶ exit is respected only until the next such
+   navigation/action/return. iPhone Safari has no page full-screen
+   API for ordinary web pages: every attempt simply no-ops there and
+   the game plays normally (Add to Home Screen hides the bars). ---- */
+(function initSuiteChrome() {
   if (!document.createElement || !document.body || !document.addEventListener) return;
+  var MAIN_PAGE = 'https://augustinesgames.onrender.com/?gear=1';
   let manualExit = false;
+  let manualExitAt = 0;
+  let pendingFs = true; /* first tap (even on a field) enters */
   let wasFullscreen = false;
   let entering = false;
+  let wasHidden = false;
+  let wasBlurred = false;
   const btn = document.createElement('button');
   btn.id = 'fullscreenBtn';
   btn.type = 'button';
@@ -18,53 +27,147 @@
   const isFs = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
   function syncFs() {
     const on = isFs();
-    if (wasFullscreen && !on) manualExit = true; // respect manual exit
+    if (wasFullscreen && !on) { manualExit = true; manualExitAt = Date.now(); pendingFs = false; }
     wasFullscreen = on;
+    if (on) pendingFs = false;
     btn.setAttribute('aria-pressed', String(on));
     btn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
     btn.title = on ? 'Exit full screen' : 'Full screen';
     document.documentElement.classList.toggle('is-fullscreen', on);
   }
   async function enterFs() {
-    if (isFs() || entering) return;
+    if (isFs() || entering) return isFs();
     entering = true;
     try {
       const el = document.documentElement;
       if (el.requestFullscreen) {
         try { await el.requestFullscreen({ navigationUI: 'hide' }); }
-        catch { await el.requestFullscreen(); }
+        catch (e1) { await el.requestFullscreen(); }
       } else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-    } catch { /* browser does not allow fullscreen here; icon stays */ }
+    } catch (e) { /* blocked without a tap, or iPhone Safari: stay normal */ }
     entering = false;
     setTimeout(syncFs, 60);
+    return isFs();
   }
+  /* Return/navigation: forget any manual exit, try now, and if the
+     browser needs a gesture the very next tap re-enters. */
+  function armFs() {
+    manualExit = false;
+    pendingFs = true;
+    enterFs();
+  }
+  window.__suiteArmFullscreen = armFs;
   btn.addEventListener('click', async (e) => {
     e.stopPropagation();
     if (isFs()) {
-      manualExit = true;
+      manualExit = true; manualExitAt = Date.now(); pendingFs = false;
       try {
         if (document.exitFullscreen) await document.exitFullscreen();
         else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      } catch { /* ignore */ }
+      } catch (err) { /* ignore */ }
     } else {
-      manualExit = false;
-      await enterFs();
+      armFs();
     }
     setTimeout(syncFs, 60);
   });
   const MAIN_ACTION = '#loginBtn,#createBtn,#startBtn,#joinBtn,' +
-    '#loginForm button[type="submit"],#createForm button[type="submit"]';
+    '#joinBackBtn,#leaveBtn,#logoutBtn,#lobbyLeaveBtn,#quitBtn,#quitYes,' +
+    '#lobbyBtn,#menuLobby,#hostToggleBtn,#playerJoinToggle,#gearEnter,' +
+    '#forgotBtn,[data-suite-nav]';
   document.addEventListener('click', (e) => {
+    if (!e.target.closest) return;
     if (e.target.closest('#fullscreenBtn')) return;
-    if (e.target.closest('input, select, textarea')) return; // typing fields: no fullscreen jump
-    if (e.target.closest(MAIN_ACTION)) { manualExit = false; enterFs(); return; }
+    const other = e.target.closest('.other-games-btn,.other-games-link');
+    if (other && /Play Other Games/.test(other.textContent || '') &&
+        !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      armFs();
+      /* Full-screen attempt first, then the main page with its gear
+         loading screen; never wait long on a blocked request. */
+      Promise.race([enterFs(), new Promise(r => setTimeout(r, 350))])
+        .then(() => { location.href = MAIN_PAGE; });
+      return;
+    }
+    if (e.target.closest(MAIN_ACTION)) { armFs(); return; }
+    if (pendingFs) { pendingFs = false; manualExit = false; enterFs(); return; }
+    if (e.target.closest('input, select, textarea')) return; /* typing: no jump */
     if (!manualExit) enterFs();
   }, true);
   document.addEventListener('fullscreenchange', syncFs);
   document.addEventListener('webkitfullscreenchange', syncFs);
+  window.addEventListener('pageshow', () => armFs());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { wasHidden = true; return; }
+    if (wasHidden) { wasHidden = false; armFs(); }
+  });
+  window.addEventListener('blur', () => { wasBlurred = true; });
+  window.addEventListener('focus', () => {
+    if (!wasBlurred) return;
+    wasBlurred = false;
+    /* A focus bounce caused by the ⛶ exit itself is not a return. */
+    if (Date.now() - manualExitAt < 1500) return;
+    armFs();
+  });
   syncFs();
-})();
 
+  /* ---- Gear opening screen: ping own /health until awake (quick
+     ~1s when already awake), Enter now escape, ~45s safety cap.
+     The screen underneath is whatever the normal flow chose: host
+     login, remembered-host configuration, or player name-join for a
+     QR link — the gear only covers the waking wait. ---- */
+  const gearEl = document.getElementById('gear-loading');
+  if (!gearEl) return;
+  document.body.classList.add('gear-lock');
+  const gearStatus = document.getElementById('gearStatus');
+  const gearCount = document.getElementById('gearCount');
+  const gearBar = document.getElementById('gearBar');
+  const gearBarFill = document.getElementById('gearBarFill');
+  const gearEnter = document.getElementById('gearEnter');
+  const gearShownAt = Date.now();
+  let gearDismissed = false;
+  let gearCapTimer = null;
+  function gearProgress(pct, status, count) {
+    if (gearBarFill) gearBarFill.style.width = pct + '%';
+    if (gearBar) gearBar.setAttribute('aria-valuenow', String(pct));
+    if (status && gearStatus) gearStatus.textContent = status;
+    if (count && gearCount) gearCount.textContent = count;
+  }
+  function dismissGear() {
+    if (gearDismissed) return;
+    gearDismissed = true;
+    if (gearCapTimer) clearTimeout(gearCapTimer);
+    gearEl.classList.add('gear-done');
+    gearEl.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('gear-lock');
+    pendingFs = true; /* next tap enters full screen */
+    setTimeout(() => { gearEl.style.display = 'none'; }, 650);
+  }
+  function dismissGearWhenReady() {
+    const wait = Math.max(0, 1000 - (Date.now() - gearShownAt));
+    setTimeout(dismissGear, wait);
+  }
+  if (gearEnter) gearEnter.addEventListener('click', () => { armFs(); dismissGear(); });
+  gearCapTimer = setTimeout(dismissGear, 45000);
+  let gearTries = 0;
+  (async function pingHealth() {
+    while (!gearDismissed && Date.now() - gearShownAt < 45000) {
+      gearTries++;
+      try {
+        const res = await fetch('/health', { cache: 'no-store' });
+        if (res.ok) {
+          gearProgress(100, '⚙️ Ready!', 'Opening your game…');
+          dismissGearWhenReady();
+          return;
+        }
+      } catch (e) { /* still waking: retry below */ }
+      const elapsed = Date.now() - gearShownAt;
+      gearProgress(Math.min(92, 8 + Math.round(elapsed / 450)),
+        null, gearTries > 2 ? 'Still waking — a few more seconds…' : 'Opening your game…');
+      await new Promise(r => setTimeout(r, 2000));
+    }
+    dismissGear();
+  })();
+})();
 
 'use strict';
 const $ = id => document.getElementById(id);
@@ -413,6 +516,25 @@ function leaveGame() {
 }
 $('leaveBtn').onclick = leaveGame;
 
+/* Join Room ‹ back icon: host returns to Configuration and the room
+   is cancelled cleanly on the server (joined players get the usual
+   room-not-found landing); safe even with players already joined. */
+async function backToConfiguration() {
+  if (window.__suiteArmFullscreen) window.__suiteArmFullscreen();
+  const btn = $('joinBackBtn');
+  if (btn) btn.disabled = true;
+  try {
+    if (session && session.code) {
+      await api(`/api/rooms/${encodeURIComponent(session.code)}/quit`, { method: 'POST', body: {} });
+    }
+  } catch (e) { /* room already gone: still go back cleanly */ }
+  joinLanding = false;
+  manualJoin = false;
+  hostExpanded = false;
+  leaveGame();
+  toast('Back to Configuration — room closed.');
+}
+
 function confetti() {
   const box = document.createElement('div');
   box.className = 'confetti';
@@ -458,6 +580,7 @@ async function hostAction(action, confirmMsg) {
 function bindHostButtons() {
   const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
   on('startBtn', () => hostAction('start'));
+  on('joinBackBtn', backToConfiguration);
   on('nextBtn', () => hostAction('next'));
   on('restartBtn', () => hostAction('restart'));
   on('lobbyBtn', () => hostAction('back-to-lobby'));
@@ -495,6 +618,7 @@ function renderLobby() {
   const players = state.players || [];
   const cardColours = ['#ef4444', '#2563eb', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#f97316'];
   let html = `<div class="panel${state.isHost ? ' host-lobby glass' : ''}" data-compact-join="1">
+    ${state.isHost ? '<button id="joinBackBtn" class="join-back-btn" type="button" title="Back to Configuration" aria-label="Back to Configuration">‹</button>' : ''}
     <h3 class="lobby-title" style="text-align:center">${state.isHost ? '📱 Scan · Join · Play — room code' : 'Room code'}</h3>`;
   if (state.isHost) {
     html += `<div class="lobby-top"><div class="qrframe"><div class="qr" id="qrBox"></div></div>
@@ -520,7 +644,7 @@ function renderLobby() {
   } else {
     html += '<p class="waiting">⏳ Waiting for the host to start…<br>Reply with a complete sentence — but don\'t answer the question!</p>';
   }
-  html += '<a class="other-games-link" href="https://augustinesgames.onrender.com">🏠 Play Other Games</a></div>';
+  html += '<a class="other-games-link" href="https://augustinesgames.onrender.com/?gear=1">🏠 Play Other Games</a></div>';
   $('playBox').innerHTML = html;
   $('panelBox').innerHTML = '';
   const qrBox = $('qrBox');

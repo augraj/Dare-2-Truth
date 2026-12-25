@@ -57,7 +57,7 @@ const L = require('./game-logic');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const VERSION = '1.10';
+const VERSION = '1.11';
 const rooms = new Map();
 
 // Host login (central Manage Host, same pattern as Word Antakshari):
@@ -710,6 +710,16 @@ async function handleApi(req, res, url) {
       startQuestion(room);
     }
     return sendJson(req, res, 200, { ok: true, phase: room.phase });
+  }
+
+  // Join Room back icon: host cancels the room and returns to
+  // Configuration. Host-token only; joined players then get the
+  // normal room-not-found landing. Safe with players joined.
+  if (req.method === 'POST' && action === 'quit') {
+    await readBody(req).catch(() => ({}));
+    if (!isHost) return sendJson(req, res, 403, { error: 'Only the host can close this room.' });
+    rooms.delete(room.code);
+    return sendJson(req, res, 200, { ok: true, closed: true });
   }
 
   if (req.method === 'POST' && action === 'back-to-lobby') {

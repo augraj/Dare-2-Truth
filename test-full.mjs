@@ -64,9 +64,9 @@ try {
     await sleep(100);
   }
   const health = await req('/health');
-  t('health ok + version', health.status === 200 && health.data.version === '1.10' && health.data.centralHostConfigured === true);
+  t('health ok + version', health.status === 200 && health.data.version === '1.11' && health.data.centralHostConfigured === true);
   const home = await req('/');
-  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.10') && !home.data.includes('Version 1.9') && !home.data.includes('Version 1.8') && !home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·'));
+  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.11') && !home.data.includes('Version 1.10') && !home.data.includes('Version 1.9') && !home.data.includes('Version 1.8') && !home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·'));
   /* How to Play demo video (v1.7): video + brief points replace long text. */
   t('home How to Play video tag', home.data.includes('<video class="how-video" controls playsinline preload="none" poster="/how-to-play.jpg" src="/how-to-play.mp4">'));
   t('home How to Play brief points', home.data.includes('Scan the QR code') && home.data.includes('tricky question') && home.data.includes('Knocked out') && home.data.includes('Points for safe replies') && home.data.includes('Last player standing wins'));
@@ -106,8 +106,9 @@ try {
     appJs.data.includes("banner.textContent = state.eventName || state.title || 'Dare 2 Truth Night'"));
   t('new join link wins over saved room', appJs.data.includes("session.code !== joinCode"));
   t('v1.6 fullscreen first-tap + gold icon + manual-exit respected', appJs.data.includes('fullscreenBtn') && appJs.data.includes('⛶') && appJs.data.includes('manualExit') && appJs.data.includes('#loginBtn,#createBtn,#startBtn,#joinBtn'));
-  t('v1.6 Play Other Games: login+config same-tab, in-game new-tab (home)', (home.data.match(/other-games-link" href="https:\/\/augustinesgames\.onrender\.com">🏠 Play Other Games/g) || []).length === 2 && home.data.includes('other-games-link" href="https://augustinesgames.onrender.com" target="_blank" rel="noopener">🏠 Play Other Games'));
-  t('v1.6 Play Other Games: lobby same-tab + hidden in lobby in-game slot', appJs.data.includes('other-games-link" href="https://augustinesgames.onrender.com">🏠 Play Other Games') && appJs.data.includes("og.hidden = state.phase === 'lobby'"));
+  t('v1.11 suite gear/back/fullscreen-return/no-save-password', home.data.includes('id="gear-loading"') && home.data.includes('gear-title">Dare 2 Truth') && appJs.data.includes('id="joinBackBtn"') && appJs.data.includes('Back to Configuration') && appJs.data.includes('pageshow') && appJs.data.includes('visibilitychange') && home.data.includes('name="host_ref_a"') && !home.data.includes('autocomplete="current-password"'));
+  t('v1.6 Play Other Games: login+config same-tab, in-game new-tab (home)', (home.data.match(/other-games-link" href="https:\/\/augustinesgames\.onrender\.com\/\?gear=1">🏠 Play Other Games/g) || []).length === 2 && home.data.includes('other-games-link" href="https://augustinesgames.onrender.com/?gear=1" target="_blank" rel="noopener">🏠 Play Other Games'));
+  t('v1.6 Play Other Games: lobby same-tab + hidden in lobby in-game slot', appJs.data.includes('other-games-link" href="https://augustinesgames.onrender.com/?gear=1">🏠 Play Other Games') && appJs.data.includes("og.hidden = state.phase === 'lobby'"));
 
   // --- auth: super admin + central friend ---
   t('admin wrong password 401', (await req('/api/login', { method: 'POST', body: { username: 'augustine', password: 'nope' } })).status === 401);
