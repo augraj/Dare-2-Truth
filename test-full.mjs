@@ -64,9 +64,9 @@ try {
     await sleep(100);
   }
   const health = await req('/health');
-  t('health ok + version', health.status === 200 && health.data.version === '1.11' && health.data.centralHostConfigured === true);
+  t('health ok + version', health.status === 200 && health.data.version === '1.12' && health.data.centralHostConfigured === true);
   const home = await req('/');
-  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.11') && !home.data.includes('Version 1.10') && !home.data.includes('Version 1.9') && !home.data.includes('Version 1.8') && !home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·'));
+  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.12') && !home.data.includes('Version 1.11') && !home.data.includes('Version 1.9') && !home.data.includes('Version 1.8') && !home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·'));
   /* How to Play demo video (v1.7): video + brief points replace long text. */
   t('home How to Play video tag', home.data.includes('<video class="how-video" controls playsinline preload="none" poster="/how-to-play.jpg" src="/how-to-play.mp4">'));
   t('home How to Play brief points', home.data.includes('Scan the QR code') && home.data.includes('tricky question') && home.data.includes('Knocked out') && home.data.includes('Points for safe replies') && home.data.includes('Last player standing wins'));
@@ -105,8 +105,15 @@ try {
     appJs.data.includes("eventName: $('eventNameInput').value.trim()") &&
     appJs.data.includes("banner.textContent = state.eventName || state.title || 'Dare 2 Truth Night'"));
   t('new join link wins over saved room', appJs.data.includes("session.code !== joinCode"));
-  t('v1.6 fullscreen first-tap + gold icon + manual-exit respected', appJs.data.includes('fullscreenBtn') && appJs.data.includes('⛶') && appJs.data.includes('manualExit') && appJs.data.includes('#loginBtn,#createBtn,#startBtn,#joinBtn'));
-  t('v1.11 suite gear/back/fullscreen-return/no-save-password', home.data.includes('id="gear-loading"') && home.data.includes('gear-title">Dare 2 Truth') && appJs.data.includes('id="joinBackBtn"') && appJs.data.includes('Back to Configuration') && appJs.data.includes('pageshow') && appJs.data.includes('visibilitychange') && home.data.includes('name="host_ref_a"') && !home.data.includes('autocomplete="current-password"'));
+  const fsJs = (await req('/fullscreen.js')).data;
+  t('v1.12 fullscreen first-tap anywhere + gold icon + hint pill', home.data.includes('<script src="/fullscreen.js"></script>') && fsJs.includes('fullscreenBtn') && fsJs.includes('⛶') && fsJs.includes('manualExit') && fsJs.includes('#loginBtn,#createBtn,#startBtn,#joinBtn') && fsJs.includes("'pointerdown'") && fsJs.includes("'touchstart'") && fsJs.includes('capture: true') && fsJs.includes("navigationUI: 'hide'") && fsJs.includes('Tap anywhere for full screen') && fsJs.includes('pointer-events:none'));
+  t('v1.12 fullscreenchange is not manual exit; return clears it', fsJs.includes("addEventListener('fullscreenchange', syncFs)") && fsJs.includes('pageshow') && fsJs.includes('visibilitychange') && fsJs.includes("'focus'") && !appJs.data.includes('manualExit'));
+  const manifest = await req('/manifest.webmanifest');
+  t('v1.12 manifest fullscreen/navy/icons/start_url', manifest.data.display === 'fullscreen' && manifest.data.start_url === '/' && manifest.data.theme_color === '#0a1030' && manifest.data.icons.length === 2);
+  const swJs = (await req('/sw.js')).data;
+  t('v1.12 sw network-first, no api/health cache, registered', swJs.includes('dare-2-truth-v1.12') && swJs.includes("url.pathname.indexOf('/api/') === 0") && swJs.includes("url.pathname === '/health'") && fsJs.includes("serviceWorker.register('/sw.js'"));
+  t('v1.12 icons served', (await fetch(base + '/icon-192.png')).status === 200 && (await fetch(base + '/icon-512.png')).status === 200);
+  t('v1.11 suite gear/back/no-save-password (fullscreen-return in fullscreen.js)', home.data.includes('id="gear-loading"') && home.data.includes('gear-title">Dare 2 Truth') && appJs.data.includes('id="joinBackBtn"') && appJs.data.includes('Back to Configuration') && fsJs.includes('pageshow') && fsJs.includes('visibilitychange') && home.data.includes('name="host_ref_a"') && !home.data.includes('autocomplete="current-password"'));
   t('v1.6 Play Other Games: login+config same-tab, in-game new-tab (home)', (home.data.match(/other-games-link" href="https:\/\/augustinesgames\.onrender\.com\/\?gear=1">🏠 Play Other Games/g) || []).length === 2 && home.data.includes('other-games-link" href="https://augustinesgames.onrender.com/?gear=1" target="_blank" rel="noopener">🏠 Play Other Games'));
   t('v1.6 Play Other Games: lobby same-tab + hidden in lobby in-game slot', appJs.data.includes('other-games-link" href="https://augustinesgames.onrender.com/?gear=1">🏠 Play Other Games') && appJs.data.includes("og.hidden = state.phase === 'lobby'"));
 

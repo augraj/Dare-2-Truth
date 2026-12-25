@@ -1,115 +1,9 @@
-/* ---- Suite chrome: full screen everywhere + gear opening screen +
-   Play Other Games (gear main page). Browsers only allow full screen
-   from a user tap, so: first tap enters; back/quit/leave/login/
-   create/start/join/play-other taps re-enter; returning to the page
-   (pageshow / visibilitychange / focus after blur) tries at once and
-   arms the very next tap if the browser blocks a programmatic
-   request. A manual ⛶ exit is respected only until the next such
-   navigation/action/return. iPhone Safari has no page full-screen
-   API for ordinary web pages: every attempt simply no-ops there and
-   the game plays normally (Add to Home Screen hides the bars). ---- */
+/* ---- Gear opening screen (full screen lives in /fullscreen.js,
+   loaded right after the gear markup so even the first gear tap
+   enters full screen; Play Other Games -> main page ?gear=1 is
+   handled there too). ---- */
 (function initSuiteChrome() {
   if (!document.createElement || !document.body || !document.addEventListener) return;
-  var MAIN_PAGE = 'https://augustinesgames.onrender.com/?gear=1';
-  let manualExit = false;
-  let manualExitAt = 0;
-  let pendingFs = true; /* first tap (even on a field) enters */
-  let wasFullscreen = false;
-  let entering = false;
-  let wasHidden = false;
-  let wasBlurred = false;
-  const btn = document.createElement('button');
-  btn.id = 'fullscreenBtn';
-  btn.type = 'button';
-  btn.className = 'fullscreen-btn';
-  btn.textContent = '⛶';
-  document.body.appendChild(btn);
-  const isFs = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-  function syncFs() {
-    const on = isFs();
-    if (wasFullscreen && !on) { manualExit = true; manualExitAt = Date.now(); pendingFs = false; }
-    wasFullscreen = on;
-    if (on) pendingFs = false;
-    btn.setAttribute('aria-pressed', String(on));
-    btn.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
-    btn.title = on ? 'Exit full screen' : 'Full screen';
-    document.documentElement.classList.toggle('is-fullscreen', on);
-  }
-  async function enterFs() {
-    if (isFs() || entering) return isFs();
-    entering = true;
-    try {
-      const el = document.documentElement;
-      if (el.requestFullscreen) {
-        try { await el.requestFullscreen({ navigationUI: 'hide' }); }
-        catch (e1) { await el.requestFullscreen(); }
-      } else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-    } catch (e) { /* blocked without a tap, or iPhone Safari: stay normal */ }
-    entering = false;
-    setTimeout(syncFs, 60);
-    return isFs();
-  }
-  /* Return/navigation: forget any manual exit, try now, and if the
-     browser needs a gesture the very next tap re-enters. */
-  function armFs() {
-    manualExit = false;
-    pendingFs = true;
-    enterFs();
-  }
-  window.__suiteArmFullscreen = armFs;
-  btn.addEventListener('click', async (e) => {
-    e.stopPropagation();
-    if (isFs()) {
-      manualExit = true; manualExitAt = Date.now(); pendingFs = false;
-      try {
-        if (document.exitFullscreen) await document.exitFullscreen();
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      } catch (err) { /* ignore */ }
-    } else {
-      armFs();
-    }
-    setTimeout(syncFs, 60);
-  });
-  const MAIN_ACTION = '#loginBtn,#createBtn,#startBtn,#joinBtn,' +
-    '#joinBackBtn,#leaveBtn,#logoutBtn,#lobbyLeaveBtn,#quitBtn,#quitYes,' +
-    '#lobbyBtn,#menuLobby,#hostToggleBtn,#playerJoinToggle,#gearEnter,' +
-    '#forgotBtn,[data-suite-nav]';
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest) return;
-    if (e.target.closest('#fullscreenBtn')) return;
-    const other = e.target.closest('.other-games-btn,.other-games-link');
-    if (other && /Play Other Games/.test(other.textContent || '') &&
-        !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-      e.preventDefault();
-      armFs();
-      /* Full-screen attempt first, then the main page with its gear
-         loading screen; never wait long on a blocked request. */
-      Promise.race([enterFs(), new Promise(r => setTimeout(r, 350))])
-        .then(() => { location.href = MAIN_PAGE; });
-      return;
-    }
-    if (e.target.closest(MAIN_ACTION)) { armFs(); return; }
-    if (pendingFs) { pendingFs = false; manualExit = false; enterFs(); return; }
-    if (e.target.closest('input, select, textarea')) return; /* typing: no jump */
-    if (!manualExit) enterFs();
-  }, true);
-  document.addEventListener('fullscreenchange', syncFs);
-  document.addEventListener('webkitfullscreenchange', syncFs);
-  window.addEventListener('pageshow', () => armFs());
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') { wasHidden = true; return; }
-    if (wasHidden) { wasHidden = false; armFs(); }
-  });
-  window.addEventListener('blur', () => { wasBlurred = true; });
-  window.addEventListener('focus', () => {
-    if (!wasBlurred) return;
-    wasBlurred = false;
-    /* A focus bounce caused by the ⛶ exit itself is not a return. */
-    if (Date.now() - manualExitAt < 1500) return;
-    armFs();
-  });
-  syncFs();
-
   /* ---- Gear opening screen: ping own /health until awake (quick
      ~1s when already awake), Enter now escape, ~45s safety cap.
      The screen underneath is whatever the normal flow chose: host
@@ -139,14 +33,13 @@
     gearEl.classList.add('gear-done');
     gearEl.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('gear-lock');
-    pendingFs = true; /* next tap enters full screen */
     setTimeout(() => { gearEl.style.display = 'none'; }, 650);
   }
   function dismissGearWhenReady() {
     const wait = Math.max(0, 1000 - (Date.now() - gearShownAt));
     setTimeout(dismissGear, wait);
   }
-  if (gearEnter) gearEnter.addEventListener('click', () => { armFs(); dismissGear(); });
+  if (gearEnter) gearEnter.addEventListener('click', () => { if (window.__suiteArmFullscreen) window.__suiteArmFullscreen(); dismissGear(); });
   gearCapTimer = setTimeout(dismissGear, 45000);
   let gearTries = 0;
   (async function pingHealth() {
