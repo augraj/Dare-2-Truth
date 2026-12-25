@@ -1,4 +1,4 @@
-# Dare 2 Truth — feature checklist (Version 1.9)
+# Dare 2 Truth — feature checklist (Version 1.10)
 
 - [x] QR/room-code join landing first: "Join game — No login needed", big name box, host login behind small link, new join link wins over saved room
 - [x] Up to 500 total players (real + computer + host), unique names, full-room message
@@ -13,8 +13,9 @@
 - [x] Points: safe 100 + speed bonus up to 50; knockout/no reply 0; ranking shown
 - [x] Host End Game anytime (confirm), winner by highest points among alive, tie joint, unfinished question ignored
 - [x] Winner confetti, ranking, play again / back to lobby, remove player in lobby
-- [x] Compact one-screen phone layout, top-of-page on load/screen change, navy/gold royal, Version 1.9 stamp
+- [x] Compact one-screen phone layout, top-of-page on load/screen change, navy/gold royal, Version 1.10 stamp
 - [x] v1.3 standard Game Theme on host screens only: royal navy/gold, "Christina Augustine presents" + gold DARE 2 TRUTH logo, animated Truth/Dare question-card hero, glass/gold login & config cards/chips/toggles, host lobby gold QR frame + player cards + gold START, watermark; exact host flow, player join and playing screens unchanged
 - [ ] Add to Christina Augustine's Games webpage + Manage Host list (after live link verified)
 - [x] v1.9 compact one-page Configuration + Join Room (no page scroll 390×844 / 360×740, all options kept, How to Play overlay, joined-names box scrolls only)
+- [x] v1.10 relaxed one-page Configuration (spacing eased, leftover height distributed evenly between sections, no big blank gap at the end, still one phone page, all options kept; Join Room unchanged)
 - [x] v1.8 Event Name: config field "Event Name (blank = Dare 2 Truth Night)" (max 40, sanitised server-side), gold banner atop lobby + game screen for host and players

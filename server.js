@@ -57,7 +57,7 @@ const L = require('./game-logic');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const VERSION = '1.9';
+const VERSION = '1.10';
 const rooms = new Map();
 
 // Host login (central Manage Host, same pattern as Word Antakshari):

@@ -345,3 +345,50 @@ body.host-screen #hostCard .switch.on .knob{left:26px}
 body.host-screen .host-lobby .roomcode{font-size:26px;letter-spacing:.08em}
 body.host-screen .host-lobby .qrframe .qr{width:min(168px,29dvh)}
 @media(max-height:760px){body.host-screen .host-lobby .roomcode{font-size:23px}}
+
+/* ===== v1.10 relaxed one-page Configuration =====
+   Augustine: a little more breathing room, but still exactly one
+   phone page and no big blank spacing at the end. The config card
+   is a full-height flex column; leftover height is distributed
+   evenly between sections (space-between) instead of pooling in
+   one auto-margin gap above Create Room. Slightly larger padding /
+   touch targets on taller phones; a short-phone tightening so
+   360x740 still fits with the footer visible. */
+body.host-screen:has(#configView:not([hidden])) .wrap{padding:5px 12px 7px}
+body.host-screen:has(#configView:not([hidden])) .presents{font-size:9.5px}
+body.host-screen:has(#configView:not([hidden])) h1.logo{font-size:24px}
+body.host-screen:has(#configView:not([hidden])) .loggedin-line{margin:3px 0 5px;padding:4px 14px}
+#configView:not([hidden]) #hostCard{justify-content:space-between;gap:0;padding:12px 14px}
+#configView:not([hidden]) #hostCard h2{font-size:19px}
+body.host-screen #configView:not([hidden]) #hostCard label{margin:3px 0}
+body.host-screen #configView:not([hidden]) #hostCard label input:not([type=checkbox]){padding:8px 10px}
+#configView:not([hidden]) #hostCard .lbl{margin:3px 0 5px}
+body.host-screen #configView:not([hidden]) #hostCard .chip{padding:8px 11px;font-size:13.5px}
+#configView:not([hidden]) #hostCard .chips{gap:6px}
+#configView:not([hidden]) #modeNote{margin:2px 0}
+#configView:not([hidden]) #hostCard .toggle-row{margin:3px 0;padding:9px 11px}
+body.host-screen #configView:not([hidden]) #hostCard .toggle-row{padding:9px 11px}
+#configView:not([hidden]) #hostCard label.check{margin:3px 0;padding:9px 11px}
+body.host-screen #configView:not([hidden]) #createBtn{margin-top:0;padding:13px;font-size:16.5px}
+#configView:not([hidden]) #createHint{margin:2px 0;font-size:10.5px}
+#configView:not([hidden]) #hostCard .cfg-foot{margin:3px 0 0}
+#configView:not([hidden]) #hostCard .cfg-foot .other-games-link{padding:8px 15px;font-size:13.5px}
+@media(max-height:760px){
+ body.host-screen:has(#configView:not([hidden])) .wrap{padding:3px 11px 5px}
+ body.host-screen:has(#configView:not([hidden])) .presents{font-size:9px}
+ body.host-screen:has(#configView:not([hidden])) h1.logo{font-size:21px}
+ body.host-screen:has(#configView:not([hidden])) .loggedin-line{margin:2px 0 4px;padding:3px 12px}
+ #configView:not([hidden]) #hostCard{padding:9px 11px}
+ #configView:not([hidden]) #hostCard h2{font-size:16.5px}
+ body.host-screen #configView:not([hidden]) #hostCard label{margin:2px 0}
+ body.host-screen #configView:not([hidden]) #hostCard label input:not([type=checkbox]){padding:6px 9px;font-size:14px}
+ #configView:not([hidden]) #hostCard .lbl{margin:2px 0 3px}
+ body.host-screen #configView:not([hidden]) #hostCard .chip{padding:6px 9px;font-size:12.5px}
+ #configView:not([hidden]) #hostCard .toggle-row{margin:2px 0;padding:7px 9px}
+ body.host-screen #configView:not([hidden]) #hostCard .toggle-row{padding:7px 9px}
+ #configView:not([hidden]) #hostCard label.check{margin:2px 0;padding:7px 9px}
+ body.host-screen #configView:not([hidden]) #createBtn{padding:10px;font-size:15.5px}
+ #configView:not([hidden]) #createHint{margin:1px 0;font-size:9.5px}
+ #configView:not([hidden]) #hostCard .cfg-foot{margin:2px 0 0}
+ #configView:not([hidden]) #hostCard .cfg-foot .other-games-link{padding:6px 13px;font-size:12.5px}
+}
