@@ -202,3 +202,146 @@ html.is-fullscreen body{min-height:100dvh}
 /* Play Other Games — elegant gold link (login/config/lobby/menu) */
 .other-games-link{display:flex;align-items:center;justify-content:center;width:fit-content;max-width:100%;margin:14px auto 4px;padding:11px 20px;border-radius:999px;border:1.5px solid #ffec9e;background:linear-gradient(180deg,#ffec9e,#f5c542 55%,#d99a12);color:#0a1030;font-weight:900;font-size:15px;letter-spacing:.02em;text-decoration:none;text-align:center;box-shadow:0 4px 0 #8a5a00,0 10px 22px rgba(0,0,0,.35)}
 .other-games-link:active{transform:translateY(2px);box-shadow:0 2px 0 #8a5a00}
+
+/* ===== v1.9 compact one-page Configuration + Join Room =====
+   Configuration (data-compact-config) and the Join Room lobby
+   (data-compact-join) each fit exactly one phone page: no page
+   scroll at 390x844 or 360x740, every option kept. How to Play is
+   an overlay sheet from the config footer. In the lobby only the
+   joined-names box scrolls (slim gold scrollbar). */
+html:has(#configView:not([hidden])),html:has(body.in-lobby),html:has(#joinCard.join-landing:not([hidden])){height:100dvh;overflow:hidden}
+body.host-screen:has(#configView:not([hidden])),body.in-lobby,
+body:has(#joinCard.join-landing:not([hidden])){height:100dvh;overflow:hidden}
+body.host-screen:has(#configView:not([hidden])) .wrap,
+body.in-lobby .wrap{height:100dvh;display:flex;flex-direction:column;padding:6px 12px 8px}
+body.host-screen:has(#configView:not([hidden])) .hero-anim{display:none!important}
+body.host-screen:has(#configView:not([hidden])) .presents,
+body.in-lobby .presents{margin-top:2px;font-size:10px;text-align:center}
+body.host-screen:has(#configView:not([hidden])) .hero,
+body.in-lobby .hero{text-align:center}
+body.host-screen:has(#configView:not([hidden])) h1.logo,
+body.in-lobby h1.logo{display:inline-block;font-size:25px;margin:1px 0 0}
+body.host-screen:has(#configView:not([hidden])) .sub,
+body.in-lobby .sub{display:inline-block;vertical-align:middle;font-size:0;margin:0}
+body.host-screen:has(#configView:not([hidden])) .sub .ver,
+body.in-lobby .sub .ver{font-size:10px;padding:1px 8px}
+body.host-screen:has(#configView:not([hidden])) .collection-brand,
+body.host-screen:has(#configView:not([hidden])) .host-toggle{display:none}
+#homeView:has(#configView:not([hidden])){flex:1;min-height:0;display:flex;flex-direction:column}
+#configView:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}
+body.host-screen .loggedin-line{margin:2px 0 6px;padding:4px 14px}
+#hostCard{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:10px 12px;border-radius:18px}
+#hostCard h2{font-size:18px;margin:0}
+#hostCard .card-sub{display:none}
+#hostCard label{font-size:12px;margin:4px 0}
+#hostCard label input:not([type=checkbox]){padding:8px 10px;font-size:15px;border-radius:10px;margin-top:3px}
+#hostCard .lbl{font-size:11px;letter-spacing:.06em;margin:6px 0 4px}
+#hostCard .field-hint{font-size:10px;margin-top:2px;line-height:1.25;text-transform:none;letter-spacing:normal}
+#hostCard .note{font-size:11px;line-height:1.3;margin:3px 0}
+#hostCard>label:first-of-type{display:grid;grid-template-columns:.85fr 1.15fr;gap:8px;align-items:center}
+#hostCard>label:first-of-type input{margin-top:0}
+.cfg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.cfg-cell{min-width:0}
+#hostCard .chips{gap:5px;flex-wrap:nowrap}
+#hostCard .chip{padding:7px 9px;font-size:13px;white-space:nowrap;border-radius:999px}
+#modeChips .chip{flex:1;text-align:center}
+.cfg-players{grid-template-columns:.85fr 1.15fr}
+#hostCard .toggle-row{margin:4px 0;padding:8px 10px;border-radius:14px;gap:8px}
+#hostCard .toggle-label{font-size:13.5px;white-space:nowrap}
+#hostCard .toggle-state{font-size:10.5px;line-height:1.25}
+#hostCard .switch{width:62px;height:34px}
+#hostCard .switch .knob{width:25px;height:25px}
+#hostCard .switch.on .knob{left:32px}
+.cfg3{display:grid;grid-template-columns:1fr 1.05fr .95fr;gap:8px;align-items:start}
+.cfg3:has(#computerWrap[hidden]){grid-template-columns:1.2fr .8fr}
+#hostCard label.check{flex-direction:column;align-items:flex-start;gap:5px;font-size:12.5px;line-height:1.25;
+ background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:8px 10px;margin:4px 0}
+.cfg3:has(#computerWrap[hidden]) label.check{flex-direction:row;align-items:center}
+#hostCard label.check input{width:22px;height:22px;accent-color:#f5c542}
+#createBtn{margin-top:auto;padding:12px;font-size:16px}
+#createHint{font-size:10.5px;text-align:center}
+#hostCard .cfg-foot{display:flex;gap:8px;justify-content:center;margin:6px 0 0}
+#hostCard .cfg-foot .other-games-link{margin:0;padding:7px 14px;font-size:13.5px;font-family:inherit;cursor:pointer}
+/* How to Play overlay sheet (content unchanged) */
+#rulesCard.how-open{position:fixed;inset:0;z-index:70;margin:0;border-radius:0;overflow-y:auto;
+ padding:18px 18px 28px;background:linear-gradient(180deg,#0a1f4d,#04102b)}
+#rulesCard .how-close{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;
+ border:1.5px solid #f5c542;background:rgba(3,10,30,.8);color:#ffdf7e;font-size:17px;cursor:pointer;z-index:2}
+/* Join Room lobby: one page, names box scrolls only */
+#gameView:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column}
+body.in-lobby .event-banner{font-size:15px;padding:4px 10px;margin:0 0 4px}
+body.in-lobby .status{font-size:12px;margin:0 0 4px;padding:5px 10px;border-radius:12px}
+body.in-lobby .status br{display:none}
+#playBox:has(.host-lobby){flex:1;min-height:0;display:flex}
+.host-lobby{flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:10px 12px!important}
+.host-lobby .lobby-title{font-size:16px;margin:0 0 6px}
+.lobby-top{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+body.host-screen .host-lobby .qrframe{padding:8px;border-radius:18px;margin:0}
+body.host-screen .host-lobby .qrframe .qr{width:min(178px,30dvh);max-width:178px;padding:8px;margin:0;background:#fff;border-radius:12px}
+.lobby-side{min-width:0;text-align:center}
+body.host-screen .host-lobby .roomcode{font-size:32px;letter-spacing:.14em;margin:0}
+.lobby-scan{font-size:12px;color:#dbeafe;line-height:1.35;margin:4px 0}
+.host-lobby .sharelink{font-size:11px;margin:2px 0;word-break:break-all}
+.host-lobby .btnrow{margin:5px 0 0}
+.host-lobby .btnrow button{padding:7px 8px;font-size:13px;min-width:0}
+.host-lobby .joined-title{font-size:15px;margin:7px 0 4px}
+body.host-screen .host-lobby ul.players{flex:1;min-height:44px;max-height:none;overflow-y:auto;
+ grid-template-columns:1fr 1fr;gap:6px;scrollbar-width:thin;scrollbar-color:#f5c542 rgba(255,255,255,.08);padding-right:4px}
+.host-lobby ul.players::-webkit-scrollbar{width:5px}
+.host-lobby ul.players::-webkit-scrollbar-thumb{background:#f5c542;border-radius:99px}
+.host-lobby ul.players::-webkit-scrollbar-track{background:rgba(255,255,255,.08)}
+body.host-screen .host-lobby ul.players li.player-card{padding:6px 9px;border-radius:13px;font-size:13.5px;gap:7px}
+body.host-screen .host-lobby .avatar{width:28px;height:28px;font-size:14px}
+body.host-screen .host-lobby .player-card small{font-size:10.5px}
+.host-lobby #startBtn{padding:12px;font-size:16px;margin:7px 0 2px}
+.host-lobby .lobby-note{font-size:11px;margin:2px 0}
+.host-lobby .watermark{display:none}
+.host-lobby .other-games-link{margin:6px auto 0;padding:7px 16px;font-size:13.5px}
+body.in-lobby #leaveBtn{padding:7px;font-size:13px;margin:6px 0 0}
+body.in-lobby .collection-brand{display:none}
+/* player join landing: one page */
+body:has(#joinCard.join-landing:not([hidden])) .wrap{height:100dvh;display:flex;flex-direction:column;padding:10px 14px}
+body:has(#joinCard.join-landing:not([hidden])) .hero-anim{display:none!important}
+body:has(#joinCard.join-landing:not([hidden])) h1{font-size:30px}
+body:has(#joinCard.join-landing:not([hidden])) .collection-brand{padding:8px}
+@media(max-height:760px){
+ #hostCard{padding:8px 10px}
+ #hostCard h2{font-size:16px}
+ #hostCard .chip{padding:6px 8px;font-size:12.5px}
+ #hostCard label input:not([type=checkbox]){padding:6px 9px}
+ #createBtn{padding:10px;font-size:15px}
+ body.host-screen .host-lobby .qrframe .qr{width:min(152px,27dvh)}
+ body.host-screen .host-lobby .roomcode{font-size:27px}
+}
+/* v1.9 compact config tuning */
+#hostCard label{letter-spacing:normal;text-transform:none;font-size:12px}
+#hostCard .lbl{margin:5px 0 3px}
+#hostCard .chip{padding:6px 8px}
+#modeNote{text-align:center}
+@media(max-height:760px){
+ body.host-screen:has(#configView:not([hidden])) h1.logo{font-size:22px}
+ #hostCard label input:not([type=checkbox]){padding:5px 8px;font-size:14px}
+ #hostCard .toggle-state{display:none}
+ #createHint{font-size:9.5px}
+}
+/* v1.9 compact overrides (beat host-screen specificity) */
+body.host-screen #hostCard label input:not([type=checkbox]){padding:7px 10px;font-size:15px}
+body.host-screen #hostCard .chip{padding:6px 9px;font-size:13px}
+body.host-screen #hostCard .toggle-row{padding:8px 10px}
+body.host-screen #hostCard .switch{width:62px;height:34px}
+body.host-screen #hostCard .switch .knob{width:25px;height:25px}
+body.host-screen #hostCard .switch.on .knob{left:32px}
+body.host-screen #hostCard .check{font-size:12.5px}
+body.host-screen #createBtn{padding:11px}
+@media(max-height:760px){
+ body.host-screen #hostCard label input:not([type=checkbox]){padding:5px 8px;font-size:14px}
+ body.host-screen #hostCard .chip{padding:5px 8px;font-size:12.5px}
+ body.host-screen #createBtn{padding:9px}
+}
+body.host-screen #hostCard label{font-size:12px;letter-spacing:normal;text-transform:none}
+body.host-screen #hostCard .toggle-label{font-size:12.5px}
+body.host-screen #hostCard .switch{width:56px}
+body.host-screen #hostCard .switch.on .knob{left:26px}
+body.host-screen .host-lobby .roomcode{font-size:26px;letter-spacing:.08em}
+body.host-screen .host-lobby .qrframe .qr{width:min(168px,29dvh)}
+@media(max-height:760px){body.host-screen .host-lobby .roomcode{font-size:23px}}

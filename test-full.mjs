@@ -64,9 +64,9 @@ try {
     await sleep(100);
   }
   const health = await req('/health');
-  t('health ok + version', health.status === 200 && health.data.version === '1.8' && health.data.centralHostConfigured === true);
+  t('health ok + version', health.status === 200 && health.data.version === '1.9' && health.data.centralHostConfigured === true);
   const home = await req('/');
-  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.8') && !home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·'));
+  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.9') && !home.data.includes('Version 1.8') && !home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·'));
   /* How to Play demo video (v1.7): video + brief points replace long text. */
   t('home How to Play video tag', home.data.includes('<video class="how-video" controls playsinline preload="none" poster="/how-to-play.jpg" src="/how-to-play.mp4">'));
   t('home How to Play brief points', home.data.includes('Scan the QR code') && home.data.includes('tricky question') && home.data.includes('Knocked out') && home.data.includes('Points for safe replies') && home.data.includes('Last player standing wins'));
@@ -82,6 +82,7 @@ try {
   t('screen1 login only markers', home.data.includes('id="loginCard"') && home.data.includes('Player? Join with room code') && home.data.includes('id="configView" hidden'));
   const appJsFlow = await req('/app.js');
   t('host flow screens in app.js', typeof appJsFlow.data === 'string' && appJsFlow.data.includes('✅ Super Admin logged in') && appJsFlow.data.includes('Screen 3 = Join QR code') && appJsFlow.data.includes('Join game — No login needed'));
+  t('v1.9 compact config/join markers + How to Play overlay', home.data.includes('data-compact-config="1"') && home.data.includes('id="howBtn"') && appJsFlow.data.includes('data-compact-join="1"'));
   t('home computer toggle + host setup', home.data.includes('computerToggle') && home.data.includes('Till Full Knock Out'));
   /* Event Name (v1.8): config field near top, banner atop game view. */
   t('v1.8 event name field exact label + maxlength 40 + placeholder',

@@ -4,7 +4,7 @@
 
 **Fullscreen (v1.4, 24 Dec 2026):** first tap/click anywhere enters fullscreen automatically; small gold ⛶ icon exits/re-enters; a manual exit is respected until the next main action (login/create/start/join). Host sequence: Screen 1 login only → Screen 2 logged-in line + configuration → Screen 3 Join Room QR/code + players + START → game. Player QR joining is name-only, no login.
 
-Full multiplayer Version 1.8. Standard Game Theme host screens (royal navy/gold, presents + gold logo, animated Truth/Dare question-card hero, glass/gold login & config, gold QR frame/player cards/gold START lobby, watermark); player join and playing screens unchanged. Up to 500 players join by QR code or room
+Full multiplayer Version 1.9 (compact one-page Configuration + Join Room, all options kept). Standard Game Theme host screens (royal navy/gold, presents + gold logo, animated Truth/Dare question-card hero, glass/gold login & config, gold QR frame/player cards/gold START lobby, watermark); player join and playing screens unchanged. Up to 500 players join by QR code or room
 code with a name and no player login. System asks a random question;
 reply in time with a complete sentence but do NOT answer the question.
 Knocked out for answering, no reply, one word/too short, repeated reply,

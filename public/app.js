@@ -146,13 +146,24 @@ function updateHostVisibility() {
   $('joinCard').hidden = !joinFirst;
   $('loginCard').hidden = joinFirst || loggedIn;
   $('configView').hidden = joinFirst || !loggedIn;
-  $('rulesCard').hidden = joinFirst || !loggedIn;
+  // v1.9 compact config: How to Play is an overlay sheet opened from
+  // the configuration footer, so config fits one phone page.
+  $('rulesCard').hidden = !howOpen;
+  $('rulesCard').classList.toggle('how-open', howOpen);
   $('playerJoinToggle').hidden = joinFirst || loggedIn;
   const toggle = $('hostToggleBtn');
   toggle.hidden = !(joinLanding || manualJoin);
   toggle.textContent = hostExpanded ? 'Back to join game' : 'Host? Log in';
   toggle.setAttribute('aria-expanded', String(hostExpanded));
 }
+let howOpen = false;
+$('howBtn').onclick = () => { howOpen = true; updateHostVisibility(); };
+$('howCloseBtn').onclick = () => {
+  howOpen = false;
+  const v = document.querySelector('#rulesCard video');
+  if (v) v.pause();
+  updateHostVisibility();
+};
 function showJoinError(msg) {
   const box = $('joinError');
   box.textContent = msg;
@@ -256,7 +267,7 @@ $('modeChips').addEventListener('click', e => {
   [...$('modeChips').children].forEach(c => c.classList.toggle('on', c === b));
   $('fixedWrap').hidden = mode !== 'fixed';
   $('modeNote').innerHTML = mode === 'fixed'
-    ? 'Fixed Questions: after the selected number of questions, <b>all survivors are winners</b>.'
+    ? 'Fixed Questions: after these questions, <b>all survivors are winners</b>.'
     : 'Till Full Knock Out: questions continue till <b>1 winner</b> remains.';
 });
 function syncComputerToggle() {
@@ -348,6 +359,9 @@ for (const id of ['joinNameInput', 'joinCodeInput']) {
 /* ---------------- Game screen ---------------- */
 
 function enterGame() {
+  howOpen = false;
+  $('configView').hidden = true;
+  $('rulesCard').hidden = true;
   $('homeView').hidden = true;
   $('gameView').hidden = false;
   document.body.classList.remove('host-screen', 'in-lobby');
@@ -480,16 +494,18 @@ function renderLobby() {
   const joinUrl = `${location.origin}/?room=${state.code}`;
   const players = state.players || [];
   const cardColours = ['#ef4444', '#2563eb', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#f97316'];
-  let html = `<div class="panel${state.isHost ? ' host-lobby glass' : ''}">
-    <h3 style="text-align:center">${state.isHost ? '📱 Scan · Join · Play — room code' : 'Room code'}</h3>
-    <div class="roomcode">${esc(state.code)}</div>`;
+  let html = `<div class="panel${state.isHost ? ' host-lobby glass' : ''}" data-compact-join="1">
+    <h3 class="lobby-title" style="text-align:center">${state.isHost ? '📱 Scan · Join · Play — room code' : 'Room code'}</h3>`;
   if (state.isHost) {
-    html += `<h3 style="text-align:center">Players scan to join (Android &amp; iPhone) — no login needed</h3>
-      <div class="qrframe"><div class="qr" id="qrBox"></div></div>
+    html += `<div class="lobby-top"><div class="qrframe"><div class="qr" id="qrBox"></div></div>
+      <div class="lobby-side"><div class="roomcode">${esc(state.code)}</div>
+      <p class="lobby-scan">Players scan to join (Android &amp; iPhone) — no login needed</p>
       <p class="sharelink">${esc(joinUrl)}</p>
-      <div class="btnrow"><button id="copyLinkBtn" type="button">Copy join link</button></div>`;
+      <div class="btnrow"><button id="copyLinkBtn" type="button">Copy join link</button></div></div></div>`;
+  } else {
+    html += `<div class="roomcode">${esc(state.code)}</div>`;
   }
-  html += `<h3>Players joined (${state.playerCount}/${state.maxPlayers})</h3>
+  html += `<h3 class="joined-title">Players joined (${state.playerCount}/${state.maxPlayers})</h3>
     <ul class="players">${players.map((p, i) => state.isHost
       ? `<li class="player-card" style="--c:${cardColours[i % cardColours.length]}"><span class="avatar" aria-hidden="true">${esc((p.name || '?').trim().charAt(0).toUpperCase() || '?')}</span><span class="grow">${playerLabel(p)}${state.me && p.id === state.me.id ? ' (you)' : ''}<small>${p.computer ? 'Computer' : p.isHostPlayer ? '👑 Host · playing' : 'Joined ✓'}</small></span>${
         !p.isHostPlayer && !p.computer
@@ -499,7 +515,7 @@ function renderLobby() {
   if (state.isHost) {
     html += `<button id="startBtn" class="primary big gold-btn start-gold" ${state.playerCount < 1 ? 'disabled' : ''}>
       ${state.playerCount < 1 ? 'Waiting for at least 1 player…' : `🚀 &nbsp;START GAME (${state.playerCount}/${state.maxPlayers} joined)`}</button>
-      <p class="note" style="text-align:center">Players can still join after you start, up to ${state.maxPlayers}.</p>
+      <p class="note lobby-note" style="text-align:center">Players can still join after you start, up to ${state.maxPlayers}.</p>
       <div class="watermark">Christina Augustine presents Dare 2 Truth game!</div>`;
   } else {
     html += '<p class="waiting">⏳ Waiting for the host to start…<br>Reply with a complete sentence — but don\'t answer the question!</p>';
