@@ -533,7 +533,7 @@ function renderLobby() {
     html += `<button id="startBtn" class="primary big gold-btn start-gold" ${state.playerCount < 1 ? 'disabled' : ''}>
       ${state.playerCount < 1 ? 'Waiting for at least 1 player…' : `🚀 &nbsp;START GAME (${state.playerCount}/${state.maxPlayers} joined)`}</button>
       <p class="note lobby-note" style="text-align:center">Players can still join after you start, up to ${state.maxPlayers}.</p>
-      <div class="watermark">Christina Augustine presents Dare 2 Truth game!</div>`;
+      <div class="watermark">Christina Augustine Presents · Party Mela — Dare 2 Truth game!</div>`;
   } else {
     html += '<p class="waiting">⏳ Waiting for the host to start…<br>Reply with a complete sentence — but don\'t answer the question!</p>';
   }

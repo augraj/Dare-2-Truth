@@ -1,4 +1,4 @@
-/* ---- Suite full screen everywhere (Christina Augustine's Games) ----
+/* ---- Suite full screen everywhere (Party Mela) ----
    Browsers only allow full screen from a user tap, so the FIRST tap
    anywhere enters it: gear screen (background, gear, Enter now),
    login, inputs, buttons, background — via pointerdown + touchstart

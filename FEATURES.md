@@ -14,8 +14,8 @@
 - [x] Host End Game anytime (confirm), winner by highest points among alive, tie joint, unfinished question ignored
 - [x] Winner confetti, ranking, play again / back to lobby, remove player in lobby
 - [x] Compact one-screen phone layout, top-of-page on load/screen change, navy/gold royal, Version 1.12 stamp
-- [x] v1.3 standard Game Theme on host screens only: royal navy/gold, "Christina Augustine presents" + gold DARE 2 TRUTH logo, animated Truth/Dare question-card hero, glass/gold login & config cards/chips/toggles, host lobby gold QR frame + player cards + gold START, watermark; exact host flow, player join and playing screens unchanged
-- [ ] Add to Christina Augustine's Games webpage + Manage Host list (after live link verified)
+- [x] v1.3 standard Game Theme on host screens only: royal navy/gold, "Christina Augustine Presents" + gold DARE 2 TRUTH logo, animated Truth/Dare question-card hero, glass/gold login & config cards/chips/toggles, host lobby gold QR frame + player cards + gold START, watermark; exact host flow, player join and playing screens unchanged
+- [ ] Add to Party Mela webpage + Manage Host list (after live link verified)
 - [x] v1.9 compact one-page Configuration + Join Room (no page scroll 390×844 / 360×740, all options kept, How to Play overlay, joined-names box scrolls only)
 - [x] v1.12 full screen everywhere: first tap anywhere (gear/inputs/buttons) via fullscreen.js, gold hint pill on gear+login, only ⛶ manual exit, manifest fullscreen + sw.js network-first (no /api,/health cache)
 - [x] v1.11 suite: gear opening, Join Room back icon, full-screen everywhere, Play Other Games gear, no save-password; rules/one-page unchanged

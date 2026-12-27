@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-title" content="Dare 2 Truth">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-<title>Dare 2 Truth — Christina Augustine's Games</title>
+<title>Dare 2 Truth — Party Mela</title>
 <link rel="stylesheet" href="/styles.css">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 
@@ -20,7 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Montserrat:wght@400;600;700;800&family=Playfair+Display:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Suite gear opening screen + Join Room back icon: same HD gold gear
-   style as the main Christina Augustine's Games page. Inline so the
+   style as the main Party Mela page. Inline so the
    gear is the first thing painted while this game wakes. */
 body.gear-lock{overflow:hidden}
 #gear-loading{position:fixed;inset:0;z-index:10001;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 22px calc(28px + env(safe-area-inset-bottom));background:radial-gradient(760px 520px at 50% 18%,#26306b 0%,#0a1028 64%);transition:opacity .55s ease,visibility .55s;font-family:Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -54,6 +54,17 @@ body.gear-lock{overflow:hidden}
 #lobbyCard>h2{padding:0 46px}
 @media(prefers-reduced-motion:reduce){.gear-big,.gear-med,.gear-small,.gear-spark{animation:none!important}}
 </style>
+<style>/* Party Mela brand (Option 7) */
+.pm-brand{text-align:center;line-height:1.05;margin:0 auto 2px}
+.pm-logo{width:72px;height:auto;display:block;margin:0 auto -4px}
+.pm-small{font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:#f2d98c;font-weight:700}
+.pm-big{font-size:clamp(27px,7vw,37px);font-weight:800;color:#f2d98c;line-height:1.02}
+.pm-mini{display:flex;align-items:center;justify-content:center;gap:8px;text-align:left;line-height:1.05;margin:0 auto 2px}
+.pm-mini .pm-logo{width:32px;margin:0}
+.pm-mini .pm-small{font-size:8.5px;letter-spacing:.18em}
+.pm-mini .pm-big{font-size:20px}
+.pm-gear{margin-bottom:2px}
+</style>
 </head>
 <body>
 <!-- Gear opening screen: first thing painted; app.js pings /health
@@ -61,7 +72,7 @@ body.gear-lock{overflow:hidden}
      player join exactly as the existing flow decides. Enter now is
      the escape; a ~45s cap means nobody is ever trapped here. -->
 <div id="gear-loading" data-gear-loading="1" role="status" aria-label="Loading Dare 2 Truth">
-  <div class="gear-eyebrow">Christina Augustine's Games</div>
+  <div class="pm-mini pm-gear"><svg class="pm-logo" aria-hidden="true" viewBox="0 0 240 150" role="img" aria-label="Party Mela mela tent logo"><circle cx="120" cy="14" r="7" fill="#f6c945" stroke="#8a6a10" stroke-width="2"/><path d="M120 21 L120 34" stroke="#d4af37" stroke-width="4" stroke-linecap="round"/><path d="M120 30 L28 78 Q44 92 60 78 Q76 92 92 78 Q106 90 120 78 Q134 90 148 78 Q164 92 180 78 Q196 92 212 78 Z" fill="#8f1220" stroke="#d4af37" stroke-width="3" stroke-linejoin="round"/><path d="M120 30 L74 82 Q88 90 102 80 L120 44 L138 80 Q152 90 166 82 Z" fill="#f6c945" opacity=".92"/><path d="M120 30 L102 80 Q111 86 120 78 Q129 86 138 80 Z" fill="#fff3c4"/><path d="M42 80 L42 132 M198 80 L198 132" stroke="#d4af37" stroke-width="5" stroke-linecap="round"/><g stroke="#8a6a10" stroke-width="2"><path d="M72 84 L72 98 M120 82 L120 98 M168 84 L168 98" stroke="#d4af37" stroke-width="2.5"/><rect x="58" y="98" width="28" height="28" rx="7" fill="#fff8dc" transform="rotate(-8 72 112)"/><rect x="106" y="98" width="28" height="28" rx="7" fill="#f6c945"/><rect x="154" y="98" width="28" height="28" rx="7" fill="#fff8dc" transform="rotate(8 168 112)"/></g><g fill="#8f1220"><circle cx="66" cy="106" r="3.2"/><circle cx="78" cy="118" r="3.2"/><circle cx="113" cy="105" r="3.2"/><circle cx="127" cy="105" r="3.2"/><circle cx="120" cy="112" r="3.2"/><circle cx="113" cy="119" r="3.2"/><circle cx="127" cy="119" r="3.2"/><circle cx="161" cy="104" r="3.2"/><circle cx="175" cy="104" r="3.2"/><circle cx="168" cy="112" r="3.2"/><circle cx="161" cy="120" r="3.2"/><circle cx="175" cy="120" r="3.2"/></g><path d="M30 138 Q120 126 210 138" fill="none" stroke="#d4af37" stroke-width="3" stroke-linecap="round"/></svg><div><div class="pm-small">Christina Augustine Presents</div><div class="pm-big">Party Mela</div></div></div>
   <div class="gear-title">Dare 2 Truth</div>
   <div class="gear-stage" aria-hidden="true">
     <svg viewBox="34 0 282 300" role="img" aria-label="Golden gears turning">
@@ -133,9 +144,9 @@ body.gear-lock{overflow:hidden}
 
 <main class="wrap">
   <header class="hero">
-    <div class="brand presents">Christina Augustine presents</div>
+    <div class="pm-brand"><svg class="pm-logo" aria-hidden="true" viewBox="0 0 240 150" role="img" aria-label="Party Mela mela tent logo"><circle cx="120" cy="14" r="7" fill="#f6c945" stroke="#8a6a10" stroke-width="2"/><path d="M120 21 L120 34" stroke="#d4af37" stroke-width="4" stroke-linecap="round"/><path d="M120 30 L28 78 Q44 92 60 78 Q76 92 92 78 Q106 90 120 78 Q134 90 148 78 Q164 92 180 78 Q196 92 212 78 Z" fill="#8f1220" stroke="#d4af37" stroke-width="3" stroke-linejoin="round"/><path d="M120 30 L74 82 Q88 90 102 80 L120 44 L138 80 Q152 90 166 82 Z" fill="#f6c945" opacity=".92"/><path d="M120 30 L102 80 Q111 86 120 78 Q129 86 138 80 Z" fill="#fff3c4"/><path d="M42 80 L42 132 M198 80 L198 132" stroke="#d4af37" stroke-width="5" stroke-linecap="round"/><g stroke="#8a6a10" stroke-width="2"><path d="M72 84 L72 98 M120 82 L120 98 M168 84 L168 98" stroke="#d4af37" stroke-width="2.5"/><rect x="58" y="98" width="28" height="28" rx="7" fill="#fff8dc" transform="rotate(-8 72 112)"/><rect x="106" y="98" width="28" height="28" rx="7" fill="#f6c945"/><rect x="154" y="98" width="28" height="28" rx="7" fill="#fff8dc" transform="rotate(8 168 112)"/></g><g fill="#8f1220"><circle cx="66" cy="106" r="3.2"/><circle cx="78" cy="118" r="3.2"/><circle cx="113" cy="105" r="3.2"/><circle cx="127" cy="105" r="3.2"/><circle cx="120" cy="112" r="3.2"/><circle cx="113" cy="119" r="3.2"/><circle cx="127" cy="119" r="3.2"/><circle cx="161" cy="104" r="3.2"/><circle cx="175" cy="104" r="3.2"/><circle cx="168" cy="112" r="3.2"/><circle cx="161" cy="120" r="3.2"/><circle cx="175" cy="120" r="3.2"/></g><path d="M30 138 Q120 126 210 138" fill="none" stroke="#d4af37" stroke-width="3" stroke-linecap="round"/></svg><div><div class="pm-small">Christina Augustine Presents</div><div class="pm-big">Party Mela</div></div></div>
     <h1 class="logo">DARE 2 TRUTH</h1>
-    <p class="sub" id="pageSub">Don't answer the question! · up to 500 players · <span class="ver">Version 1.12</span></p>
+    <p class="sub" id="pageSub">Don't answer the question! · up to 500 players · <span class="ver">Version 1.13</span></p>
     <!-- Animated host-screen hero (login + config only; hidden on the
          player join landing and while playing): Truth vs Dare question
          cards. Pure decoration, aria-hidden, no ids/handlers. -->
@@ -173,7 +184,7 @@ body.gear-lock{overflow:hidden}
           </label>
           <button id="forgotBtn" class="primary">Reset my password</button>
         </div>
-        <p class="note">Only the super admin and friends he activates can host. Friend hosts are managed centrally at <a href="https://augustinesgames.onrender.com/?gear=1" target="_blank" rel="noopener">augustinesgames.onrender.com</a> — one user ID &amp; password for all of Christina Augustine's Games. Players join with QR code — no login needed.</p>
+        <p class="note">Only the super admin and friends he activates can host. Friend hosts are managed centrally at <a href="https://augustinesgames.onrender.com/?gear=1" target="_blank" rel="noopener">augustinesgames.onrender.com</a> — one user ID &amp; password for all Party Mela games. Players join with QR code — no login needed.</p>
         <a class="other-games-link" href="https://augustinesgames.onrender.com/?gear=1">🏠 Play Other Games</a>
       </div>
     </div>
@@ -276,7 +287,7 @@ body.gear-lock{overflow:hidden}
 
     <button id="playerJoinToggle" class="linkbtn host-toggle" type="button">Player? Join with room code</button>
     <button id="hostToggleBtn" class="linkbtn host-toggle" type="button" aria-expanded="false" hidden>Host? Log in</button>
-    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.12 · 25 Dec 2026</footer>
+    <footer class="collection-brand">Christina Augustine Presents · Party Mela — Dare 2 Truth game! · Version 1.13 · 25 Dec 2026</footer>
   </section>
 
   <section id="gameView" hidden>
@@ -286,7 +297,7 @@ body.gear-lock{overflow:hidden}
     <div id="panelBox"></div>
     <button id="leaveBtn" class="ghost">Leave / go to main page</button>
     <span id="otherGamesInGame" hidden><a class="other-games-link" href="https://augustinesgames.onrender.com/?gear=1" target="_blank" rel="noopener">🏠 Play Other Games</a></span>
-    <footer class="collection-brand">Christina Augustine presents Dare 2 Truth game! · Version 1.12 · 25 Dec 2026</footer>
+    <footer class="collection-brand">Christina Augustine Presents · Party Mela — Dare 2 Truth game! · Version 1.13 · 25 Dec 2026</footer>
   </section>
 
   <p id="toast" class="toast" role="alert" hidden></p>

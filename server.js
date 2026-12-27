@@ -4,7 +4,7 @@ const http = require('http');
 /* PWA: Add to Home Screen opens true full screen (no address bar).
    Icons ship as base64 text (public/icon-data.js) for text upload. */
 const PWA_ICONS = require('./public/icon-data.js');
-const PWA_MANIFEST = {"name": "Dare 2 Truth \u2014 Christina Augustine's Games", "short_name": "Dare 2 Truth", "start_url": "/", "scope": "/", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "id": "/", "orientation": "portrait", "background_color": "#0a1030", "theme_color": "#0a1030", "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"}, {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]};
+const PWA_MANIFEST = {"name": "Dare 2 Truth \u2014 Party Mela", "short_name": "Dare 2 Truth", "start_url": "/", "scope": "/", "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "id": "/", "orientation": "portrait", "background_color": "#0a1030", "theme_color": "#0a1030", "icons": [{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"}, {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]};
 function servePwa(pathname, res) {
   if (pathname === '/manifest.webmanifest') {
     res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' });
@@ -57,7 +57,7 @@ const L = require('./game-logic');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const VERSION = '1.12';
+const VERSION = '1.13';
 const rooms = new Map();
 
 // Host login (central Manage Host, same pattern as Word Antakshari):

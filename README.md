@@ -1,4 +1,4 @@
-# Dare 2 Truth — Christina Augustine's Games
+# Dare 2 Truth — Party Mela
 
 **Full screen everywhere (v1.12):** first tap/click/touch anywhere (gear screen, background, buttons, Enter now, inputs) enters full screen immediately via `/fullscreen.js` (pointerdown+touchstart capture, `navigationUI:'hide'`, click retry); gold “Tap anywhere for full screen” pill on gear + login while windowed; only the gold ⛶ sets a manual exit (browser/OS exit re-enters on next tap; navigation/action and pageshow/visibility/focus return clear it); Play Other Games still goes to `?gear=1`; manifest `display:fullscreen` + navy theme + icons; `/sw.js` network-first HTML, `/api` + `/health` never cached. Nothing else changed.
 
