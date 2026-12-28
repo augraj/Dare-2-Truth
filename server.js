@@ -57,7 +57,7 @@ const L = require('./game-logic');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const VERSION = '1.13';
+const VERSION = '1.14';
 const rooms = new Map();
 
 // Host login (central Manage Host, same pattern as Word Antakshari):
@@ -146,8 +146,42 @@ async function validateCentralHost(username, password) {
     return { kind, username: canonical, displayName: reply.data.displayName || '' };
   }
   if (kind === 'inactive') rememberStatus(canonical, false);
-  return { kind };
+  return { kind, reason: String(reply.data.reason || ''),
+    error: String(reply.data.error || '') };
 }
+// Free Tokens: hosting one room costs 200 tokens, charged centrally per
+// room created by a central (non-admin) host (register free for 5,000
+// tokens; refer 3 friends for +1,000; tokens do not expire). Returns a
+// block { error, reason } only when the central service replies 403
+// (tokens_insufficient / inactive / not allowed; legacy trial_* reasons
+// are still passed through). FAIL OPEN on a central outage,
+// 5xx or missing setup: a central problem must never spoil a live event
+// that has already gathered.
+async function centralPlayGate(username) {
+  if (!CENTRAL_SECRET) return null;
+  let reply;
+  try {
+    reply = await centralPost('/api/host/play',
+      { username, game: CENTRAL_GAME, eventId: crypto.randomUUID() });
+  } catch (err) {
+    console.warn('central Free Tokens check unreachable, allowing room (fail open):',
+      err && err.message);
+    return null;
+  }
+  if (reply && reply.status === 403) {
+    return {
+      error: (reply.data && reply.data.error) ||
+        'Not enough Free Tokens to host a room (200 tokens needed). Go Pro or refer 3 friends to earn 1,000 more tokens.',
+      reason: (reply.data && reply.data.reason) || undefined,
+    };
+  }
+  if (!reply || reply.status < 200 || reply.status >= 300) {
+    console.warn('central Free Tokens check replied ' + (reply && reply.status) +
+      ', allowing room (fail open)');
+  }
+  return null;
+}
+
 async function checkCentralStatus(username, { force = false } = {}) {
   const cached = freshStatus(username);
   if (cached && !force) return { kind: cached.active ? 'ok' : 'inactive', cached: true };
@@ -462,7 +496,9 @@ async function handleApi(req, res, url) {
       const result = await validateCentralHost(username, password);
       if (result.kind === 'setup') return sendJson(req, res, 503, { error: CENTRAL_SETUP_MSG, code: 'setup_pending' });
       if (result.kind === 'down') return sendJson(req, res, 503, { error: CENTRAL_DOWN_MSG, code: 'central_unavailable', retry: true });
-      if (result.kind === 'inactive') return sendJson(req, res, 403, { error: CENTRAL_INACTIVE_MSG, code: 'deactivated' });
+      if (result.kind === 'inactive') return sendJson(req, res, 403, { error: (String(result.reason || '') === 'tokens_insufficient' || String(result.reason || '').startsWith('trial_')) && result.error
+            ? result.error : CENTRAL_INACTIVE_MSG,
+          code: 'deactivated', reason: result.reason || undefined });
       if (result.kind !== 'ok') return sendJson(req, res, 401, { error: 'Incorrect user ID or password.' });
       user = { username: result.username, displayName: result.displayName || '', isAdmin: false };
     }
@@ -575,6 +611,11 @@ async function handleApi(req, res, url) {
       createdAt: Date.now(),
       hostUsername: hostUser.username,
     };
+    if (!hostUser.isAdmin) {
+      const playBlock = await centralPlayGate(hostUser.username);
+      if (playBlock) return sendJson(req, res, 403,
+        { error: playBlock.error, reason: playBlock.reason });
+    }
     rooms.set(room.code, room);
     let hostPlayer = null;
     if (body.hostPlays) hostPlayer = addPlayer(room, cleanName(body.hostName), { isHostPlayer: true });
