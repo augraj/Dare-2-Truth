@@ -194,7 +194,7 @@ $('playerJoinToggle').onclick = () => {
   manualJoin = true;
   hostExpanded = false;
   $('joinCard').classList.remove('join-landing');
-  $('joinTitle').textContent = 'Join a game';
+  $('joinTitle').textContent = '🎟 Join with Game Code';
   $('joinHint').hidden = true;
   $('joinRoomShown').hidden = true;
   $('joinBtn').textContent = 'Join room';
@@ -399,10 +399,10 @@ $('joinBtn').onclick = async () => {
     const data = await api(`/api/rooms/${encodeURIComponent(code)}/join`, {
       method: 'POST', body: { name },
     });
-    session = { code: data.code, hostToken: null, playerToken: data.playerToken };
+    session = { code: data.code, hostToken: data.hostToken || null, playerToken: data.playerToken };
     localStorage.setItem('dt_session', JSON.stringify(session));
     enterGame();
-    toast(`Welcome, ${name}!`);
+    toast(data.message || `Welcome, ${name}!`);
   } catch (e) {
     showJoinError(e.message);
     toast(e.message, true);
@@ -445,7 +445,7 @@ async function refreshState(force) {
     state = data;
     renderGame();
   } catch (e) {
-    if (/Room not found/i.test(e.message) && session && session.code) {
+    if (/(Game code not found|Room not found)/i.test(e.message) && session && session.code) {
       const goneCode = session.code;
       leaveGame();
       showJoinLanding(goneCode);
@@ -481,7 +481,7 @@ async function backToConfiguration() {
   if (btn) btn.disabled = true;
   try {
     if (session && session.code) {
-      await api(`/api/rooms/${encodeURIComponent(session.code)}/quit`, { method: 'POST', body: {} });
+      await api(`/api/rooms/${encodeURIComponent(session.code)}/quit`, { method: 'POST', body: { cancel: true } });
     }
   } catch (e) { /* room already gone: still go back cleanly */ }
   joinLanding = false;
@@ -506,7 +506,7 @@ function confetti() {
   setTimeout(() => box.remove(), 3800);
 }
 function playerLabel(p) {
-  return esc(p.name) + (p.computer ? ' 🤖' : '') + (p.isHostPlayer ? ' 👑' : '');
+  return esc(p.name) + (p.computer ? ' 🤖' : '') + (p.isHostPlayer ? ' 👑' : '') + (p.left ? ' (left)' : '') + (p.waiting ? ' (waiting)' : '');
 }
 function settingsLine() {
   const s = state.settings;
@@ -806,3 +806,64 @@ if (joinCode && (!session || session.code !== joinCode)) {
 toTop();
 requestAnimationFrame(toTop);
 window.addEventListener('load', toTop);
+
+/* v1.17 Quit + Game Code + Join Back + Mid-Game Join (Augustine
+   2026-12-30, Carrom pattern): visible tap-to-copy code chip + Quit
+   during play; confirm popup mentions the code; quit exits to the
+   Party Mela main page clearing the local room session; join back /
+   join in between with name + game code from the first screen. */
+(function () {
+  var bar = document.createElement('div');
+  bar.id = 'pmCodeBar';
+  bar.style.cssText = 'display:none;align-items:center;gap:8px;justify-content:space-between;' +
+    'background:#0a1030;border:1.5px solid #d4af37;border-radius:999px;padding:4px 6px 4px 12px;' +
+    'margin:6px auto;max-width:520px;position:relative;z-index:55';
+  bar.innerHTML = '<button type="button" id="pmCodeChip" title="Tap to copy game code" ' +
+    'style="background:none;border:0;color:#f6c945;font-weight:800;font-size:14px;cursor:pointer;padding:4px 2px">🎟 Code -----</button>' +
+    '<span id="pmWaitMsg" style="color:#fff;font-size:12px;text-align:center;flex:1"></span>' +
+    '<button type="button" id="pmQuitBtn" style="background:#8f1220;color:#fff;border:1px solid #f6c945;' +
+    'border-radius:999px;font-weight:800;font-size:13px;padding:6px 14px;cursor:pointer">✕ Quit</button>';
+  document.body.appendChild(bar);
+  function curCode() { try { return (session && session.code) || ''; } catch (e) { return ''; } }
+  function isWaiting() { try { return Boolean(state && state.me && state.me.waiting); } catch (e) { return false; } }
+  bar.querySelector('#pmCodeChip').onclick = async function () {
+    var code = curCode(); if (!code) return;
+    try { await navigator.clipboard.writeText(code); this.textContent = '🎟 Code ' + code + ' copied ✓'; }
+    catch (e) { this.textContent = '🎟 Code ' + code; }
+  };
+  function doQuit() {
+    var code = curCode();
+    var m = document.createElement('div');
+    m.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(4,6,24,.72);display:flex;align-items:center;justify-content:center;padding:20px';
+    m.innerHTML = '<div style="background:#0a1030;border:2px solid #d4af37;border-radius:18px;padding:22px;max-width:340px;width:100%;text-align:center;color:#fff">' +
+      '<h2 style="color:#f6c945;margin:0 0 10px">✕ Quit game?</h2>' +
+      '<p style="font-size:16px;line-height:1.45;margin:0 0 16px">Quit game? You can join back with game code <b>' + code + '</b> using the same name.</p>' +
+      '<button type="button" id="pmQuitYes" style="background:#8f1220;color:#fff;border:1px solid #f6c945;border-radius:999px;font-weight:800;padding:11px 22px;margin:4px;cursor:pointer">✕ Quit</button>' +
+      '<button type="button" id="pmQuitNo" style="background:#1b2450;color:#fff;border:1px solid #d4af37;border-radius:999px;font-weight:800;padding:11px 22px;margin:4px;cursor:pointer">Keep playing</button></div>';
+    document.body.appendChild(m);
+    m.querySelector('#pmQuitNo').onclick = function () { m.remove(); };
+    m.querySelector('#pmQuitYes').onclick = async function () {
+      this.disabled = true; this.textContent = 'Quitting…';
+      try { await api('/api/rooms/' + encodeURIComponent(code) + '/quit', { method: 'POST', body: {} }); } catch (e) { /* exit anyway */ }
+      try { localStorage.removeItem('dt_session'); } catch (e) {}
+      location.href = 'https://augustinesgames.onrender.com/?gear=1';
+    };
+  }
+  bar.querySelector('#pmQuitBtn').onclick = doQuit;
+  window.pmQuitGame = doQuit;
+  var leave = document.getElementById('leaveBtn');
+  if (leave) { leave.textContent = '✕ Quit game'; leave.onclick = doQuit; }
+  setInterval(function () {
+    var code = curCode();
+    var host = null;
+    var gv=document.getElementById('gameView'); if(gv && !gv.hidden) host=gv;
+    if (!code || !host) { bar.style.display = 'none'; return; }
+    if (bar.parentNode !== host) host.insertBefore(bar, host.firstChild);
+    bar.style.display = 'flex';
+    var chip = bar.querySelector('#pmCodeChip');
+    if (!/copied/.test(chip.textContent) || chip.textContent.indexOf(code) < 0)
+      chip.textContent = '🎟 Code ' + code;
+    bar.querySelector('#pmWaitMsg').textContent = isWaiting()
+      ? '👀 Watching — you play in the next game' : '';
+  }, 400);
+})();

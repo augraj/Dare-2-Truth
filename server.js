@@ -57,7 +57,7 @@ const L = require('./game-logic');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const VERSION = '1.16';
+const VERSION = '1.17';
 const rooms = new Map();
 
 // Host login (central Manage Host, same pattern as Word Antakshari):
@@ -254,7 +254,8 @@ function addPlayer(room, name, opts = {}) {
     name,
     isHostPlayer: Boolean(opts.isHostPlayer),
     computer: Boolean(opts.computer),
-    alive: true,
+    alive: !opts.waiting, left: false, waiting: Boolean(opts.waiting),
+    wasComputer: Boolean(opts.computer),
     points: 0,
     outRound: 0,
     outReason: '',
@@ -283,7 +284,8 @@ function resetGame(room) {
   room.pool = L.shuffled(L.QUESTIONS[room.audience].map((_, i) => i));
   room.roundsSinceFault = 0;
   for (const p of room.players) {
-    p.alive = true; p.points = 0; p.outRound = 0; p.outReason = ''; p.lastReply = '';
+    p.waiting = false; // late joiners auto-in next game
+    p.alive = !p.left; p.points = 0; p.outRound = 0; p.outReason = ''; p.lastReply = '';
   }
 }
 function drawQuestion(room) {
@@ -293,6 +295,9 @@ function drawQuestion(room) {
   return L.QUESTIONS[room.audience][room.pool.pop()];
 }
 function startQuestion(room) {
+  for (const p of room.players) {
+    if (p.waiting && !p.left) { p.waiting = false; p.alive = true; }
+  }
   room.round += 1;
   room.question = drawQuestion(room);
   room.replies = new Map();
@@ -328,7 +333,7 @@ function botReply(room, bot, fault) {
 }
 function resolveRound(room) {
   if (room.phase !== 'question') return;
-  const aliveBefore = room.players.filter(p => p.alive);
+  const aliveBefore = room.players.filter(p => p.alive && !p.left && !p.waiting);
   const bots = aliveBefore.filter(p => p.computer);
   const maxFaults = bots.length <= 2 ? bots.length : Math.max(1, Math.floor(bots.length / 3));
   const faultOf = new Map();
@@ -378,7 +383,7 @@ function resolveRound(room) {
   }
   room.results = results;
   room.phase = 'results';
-  const aliveNames = room.players.filter(p => p.alive).map(p => p.name);
+  const aliveNames = room.players.filter(p => p.alive && !p.left && !p.waiting).map(p => p.name);
   if (room.players.length === 1) {
     const solo = L.soloOutcome(room.mode, room.round, room.fixedCount, room.players[0].alive);
     room.outcome = solo ? { ...solo, winners: solo.winners.length ? [room.players[0].name] : [] } : null;
@@ -392,13 +397,13 @@ function applyTimeout(room) {
 }
 function maybeResolveEarly(room) {
   if (room.phase !== 'question') return;
-  const aliveReal = room.players.filter(p => p.alive && !p.computer);
+  const aliveReal = room.players.filter(p => p.alive && !p.computer && !p.left && !p.waiting);
   if (aliveReal.length && aliveReal.every(p => room.replies.has(p.id))) resolveRound(room);
 }
 function ranking(room, me) {
   const sorted = L.rankPlayers(room.players);
   const entry = (p, i) => ({
-    rank: i + 1, id: p.id, name: p.name, computer: p.computer,
+    rank: i + 1, id: p.id, name: p.name, computer: p.computer, left: !!p.left, waiting: !!p.waiting,
     isHostPlayer: p.isHostPlayer, alive: p.alive, points: p.points,
     outRound: p.outRound, outReason: p.outReason, isMe: me === p,
   });
@@ -435,10 +440,10 @@ function publicState(room, { hostToken, playerToken }) {
       ? room.question[0] : null,
     deadline: room.phase === 'question' ? room.deadline : 0,
     players: room.phase === 'lobby'
-      ? room.players.map(p => ({ id: p.id, name: p.name, computer: p.computer, isHostPlayer: p.isHostPlayer }))
+      ? room.players.map(p => ({ id: p.id, name: p.name, computer: p.computer, isHostPlayer: p.isHostPlayer, left: !!p.left, waiting: !!p.waiting }))
       : undefined,
     me: me ? {
-      id: me.id, name: me.name, alive: me.alive, points: me.points,
+      id: me.id, name: me.name, alive: me.alive, points: me.points, left: !!me.left, waiting: !!me.waiting,
       isHostPlayer: me.isHostPlayer,
       replied: room.replies.has(me.id),
       outReason: me.outReason, outRound: me.outRound,
@@ -652,6 +657,7 @@ async function handleApi(req, res, url) {
       roundsSinceFault: 0,
       createdAt: Date.now(),
       hostUsername: hostUser.username,
+      hostName: cleanName(body.hostName) || cleanName(hostUser.displayName) || cleanName(hostUser.username) || 'Host', hostLeft: false,
     };
     if (!hostUser.isAdmin) {
       const playBlock = await centralPlayGate(hostUser.username);
@@ -681,7 +687,7 @@ async function handleApi(req, res, url) {
     return sendJson(req, res, 404, { error: 'Not found.' });
   }
   const room = rooms.get(parts[2].toUpperCase());
-  if (!room) return sendJson(req, res, 404, { error: 'Room not found. Check the code and try again.' });
+  if (!room) return sendJson(req, res, 404, { error: 'Game code not found. Please check the code and try again.' });
   const action = parts[3] || '';
   const isHost = Boolean(hostToken && hostToken === room.hostToken);
   const me = room.players.find(p => playerToken && p.token === playerToken) || null;
@@ -697,23 +703,44 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === 'POST' && action === 'join') {
+    // v1.17 Join with Game Code (name + code, no login): join-back
+    // same name resumes points/alive; mid-game new name watches the
+    // current question and plays from the next; full/finished waits.
     const body = await readBody(req);
     const name = cleanName(body.name);
     if (!name) return sendJson(req, res, 400, { error: 'Please enter your name.' });
     applyTimeout(room);
-    if (room.phase === 'finished') {
-      return sendJson(req, res, 409, { error: 'This game has finished. Ask the host to start a fresh game.' });
+    const existing = room.players.find(p => !p.wasComputer &&
+      p.name.toLowerCase() === name.toLowerCase());
+    if (existing) {
+      existing.token = id(); existing.left = false;
+      if (existing.isHostPlayer) room.hostLeft = false;
+      bump(room);
+      return sendJson(req, res, 200, { code: room.code, playerToken: existing.token,
+        playerId: existing.id, hostToken: existing.isHostPlayer ? room.hostToken : null,
+        phase: room.phase, rejoined: true, waiting: Boolean(existing.waiting),
+        message: 'Welcome back, ' + existing.name + '! Your seat and score are restored.' });
     }
-    if (room.nameSet.has(name.toLowerCase())) {
-      return sendJson(req, res, 409, { error: `“${name}” is already in this room. If that is you, reopen the game in the same browser you joined from. Otherwise please use a different name, e.g. “${name} 2”.` });
+    if (room.hostLeft && room.hostName &&
+        room.hostName.toLowerCase() === name.toLowerCase()) {
+      room.hostLeft = false;
+      const hp = addPlayer(room, name, { isHostPlayer: true, waiting: room.phase !== 'lobby' });
+      return sendJson(req, res, 200, { code: room.code, playerToken: hp.token,
+        playerId: hp.id, hostToken: room.hostToken, phase: room.phase,
+        rejoined: true, waiting: hp.waiting,
+        message: 'Welcome back, host! You can watch this game and start the next one.' });
     }
-    if (room.players.length >= room.maxPlayers) {
+    const active = room.players.filter(p => !p.waiting).length;
+    if (room.phase === 'lobby' && active >= room.maxPlayers) {
       return sendJson(req, res, 409, { error: `This game is full (${room.maxPlayers} players). Please ask the host.` });
     }
-    const player = addPlayer(room, name, {});
-    return sendJson(req, res, 201, {
-      code: room.code, playerToken: player.token, playerId: player.id, phase: room.phase,
-    });
+    const waiting = room.phase !== 'lobby' || active >= room.maxPlayers;
+    const player = addPlayer(room, name, { waiting });
+    return sendJson(req, res, 201, { code: room.code, playerToken: player.token,
+      playerId: player.id, phase: room.phase, waiting,
+      message: waiting
+        ? 'You joined in between — watch this question, you play from the next one!'
+        : 'Welcome, ' + name + '!' });
   }
 
   if (req.method === 'POST' && action === 'remove') {
@@ -743,6 +770,7 @@ async function handleApi(req, res, url) {
     applyTimeout(room);
     if (!me) return sendJson(req, res, 403, { error: 'Player not recognised.' });
     if (room.phase !== 'question') return sendJson(req, res, 409, { error: 'No question is open right now.' });
+    if (me.waiting) return sendJson(req, res, 409, { error: 'You are watching this question — you play from the next one!' });
     if (!me.alive) return sendJson(req, res, 409, { error: 'You are knocked out — watch who survives.' });
     if (room.replies.has(me.id)) return sendJson(req, res, 409, { error: 'Your reply is already sent for this question.' });
     const text = String(body.text || '').trim().slice(0, 300);
@@ -795,14 +823,28 @@ async function handleApi(req, res, url) {
     return sendJson(req, res, 200, { ok: true, phase: room.phase });
   }
 
-  // Join Room back icon: host cancels the room and returns to
-  // Configuration. Host-token only; joined players then get the
-  // normal room-not-found landing. Safe with players joined.
+  // Join Room back icon sends {cancel:true}. Plain quit (v1.17,
+  // player or host): seat/points held, round never waits for them;
+  // join back with same name + game code.
   if (req.method === 'POST' && action === 'quit') {
-    await readBody(req).catch(() => ({}));
-    if (!isHost) return sendJson(req, res, 403, { error: 'Only the host can close this room.' });
-    rooms.delete(room.code);
-    return sendJson(req, res, 200, { ok: true, closed: true });
+    const body = await readBody(req).catch(() => ({}));
+    if (body && body.cancel) {
+      if (!isHost) return sendJson(req, res, 403, { error: 'Only the host can close this room.' });
+      rooms.delete(room.code);
+      return sendJson(req, res, 200, { ok: true, closed: true });
+    }
+    if (!me && !isHost) return sendJson(req, res, 403, { error: 'You are not in this game.' });
+    if (isHost) room.hostLeft = true;
+    if (me && room.phase === 'lobby' && !me.isHostPlayer) {
+      room.players = room.players.filter(p => p !== me);
+      room.nameSet.delete(me.name.toLowerCase());
+    } else if (me) {
+      me.left = true; me.token = null;
+    }
+    bump(room);
+    maybeResolveEarly(room);
+    return sendJson(req, res, 200, { ok: true, code: room.code,
+      message: 'You quit the game. Join back any time with game code ' + room.code + '.' });
   }
 
   if (req.method === 'POST' && action === 'back-to-lobby') {

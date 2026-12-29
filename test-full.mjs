@@ -83,9 +83,9 @@ try {
     await sleep(100);
   }
   const health = await req('/health');
-  t('health ok + version', health.status === 200 && health.data.version === '1.16' && health.data.centralHostConfigured === true);
+  t('health ok + version', health.status === 200 && health.data.version === '1.17' && health.data.centralHostConfigured === true);
   const home = await req('/');
-  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.16') && home.data.includes('Party Mela') && home.data.includes('Christina Augustine Presents') && !home.data.includes("Christina Augustine's Games") && !home.data.includes('Version 1.12') && !home.data.includes('Version 1.9') && !home.data.includes('Version 1.8') && !home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·'));
+  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.17') && home.data.includes('Party Mela') && home.data.includes('Christina Augustine Presents') && !home.data.includes("Christina Augustine's Games") && !home.data.includes('Version 1.12') && !home.data.includes('Version 1.9') && !home.data.includes('Version 1.8') && !home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·'));
   /* How to Play demo video (v1.7): video + brief points replace long text. */
   t('home How to Play video tag', home.data.includes('<video class="how-video" controls playsinline preload="none" poster="/how-to-play.jpg" src="/how-to-play.mp4">'));
   t('home How to Play brief points', home.data.includes('Scan the QR code') && home.data.includes('tricky question') && home.data.includes('Knocked out') && home.data.includes('Points for safe replies') && home.data.includes('Last player standing wins'));
@@ -98,7 +98,7 @@ try {
   const howPoster = await fetch(base + '/how-to-play.jpg');
   const posterBytes = Buffer.from(await howPoster.arrayBuffer());
   t('how-to-play.jpg poster jpeg', howPoster.status === 200 && howPoster.headers.get('content-type') === 'image/jpeg' && posterBytes[0] === 0xff && posterBytes[1] === 0xd8);
-  t('screen1 login only markers', home.data.includes('id="loginCard"') && home.data.includes('Player? Join with room code') && home.data.includes('id="configView" hidden'));
+  t('screen1 login only markers', home.data.includes('id="loginCard"') && home.data.includes('🎟 Join with Game Code') && home.data.includes('id="configView" hidden'));
   const appJsFlow = await req('/app.js');
   t('host flow screens in app.js', typeof appJsFlow.data === 'string' && appJsFlow.data.includes('✅ Super Admin logged in') && appJsFlow.data.includes('Screen 3 = Join QR code') && appJsFlow.data.includes('Join game — No login needed'));
   t('v1.10 relaxed config / compact join markers + How to Play overlay', home.data.includes('data-compact-config="1"') && home.data.includes('id="howBtn"') && appJsFlow.data.includes('data-compact-join="1"'));
@@ -130,7 +130,7 @@ try {
   const manifest = await req('/manifest.webmanifest');
   t('v1.12 manifest fullscreen/navy/icons/start_url', manifest.data.display === 'fullscreen' && manifest.data.start_url === '/' && manifest.data.theme_color === '#0a1030' && manifest.data.icons.length === 2);
   const swJs = (await req('/sw.js')).data;
-  t('v1.12 sw network-first, no api/health cache, registered', swJs.includes('dare-2-truth-v1.16') && swJs.includes("url.pathname.indexOf('/api/') === 0") && swJs.includes("url.pathname === '/health'") && fsJs.includes("serviceWorker.register('/sw.js'"));
+  t('v1.12 sw network-first, no api/health cache, registered', swJs.includes('dare-2-truth-v1.17') && swJs.includes("url.pathname.indexOf('/api/') === 0") && swJs.includes("url.pathname === '/health'") && fsJs.includes("serviceWorker.register('/sw.js'"));
   t('v1.12 icons served', (await fetch(base + '/icon-192.png')).status === 200 && (await fetch(base + '/icon-512.png')).status === 200);
   t('v1.11 suite gear/back/no-save-password (fullscreen-return in fullscreen.js)', home.data.includes('id="gear-loading"') && home.data.includes('gear-title">Dare 2 Truth') && appJs.data.includes('id="joinBackBtn"') && appJs.data.includes('Back to Configuration') && fsJs.includes('pageshow') && fsJs.includes('visibilitychange') && home.data.includes('name="host_ref_a"') && !home.data.includes('autocomplete="current-password"'));
   t('v1.6 Play Other Games: login+config same-tab, in-game new-tab (home)', (home.data.match(/other-games-link" href="https:\/\/augustinesgames\.onrender\.com\/\?gear=1">🏠 Play Other Games/g) || []).length === 2 && home.data.includes('other-games-link" href="https://augustinesgames.onrender.com/?gear=1" target="_blank" rel="noopener">🏠 Play Other Games'));
@@ -178,7 +178,8 @@ try {
   const j1 = await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'Priya' } });
   const j2 = await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'Raj' } });
   t('players join by code', j1.status === 201 && j2.status === 201);
-  t('duplicate name rejected', (await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'priya' } })).status === 409);
+  const dupPriya = await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'priya' } });
+  t('v1.17 same name+code joins back', dupPriya.data.rejoined === true); j1.data.playerToken = dupPriya.data.playerToken;
   let st = (await req(`/api/rooms/${c1}/state`, { host: h1, player: hostPlayer })).data;
   t('lobby count host+2computer+2real=5', st.playerCount === 5 && st.phase === 'lobby');
   t('v1.8 host state eventName (+title alias)', st.eventName === 'Family Night' && st.title === 'Family Night');
@@ -216,7 +217,7 @@ try {
   await req(`/api/rooms/${c1}/next`, { method: 'POST', body: {}, host: h1 });
   st = (await req(`/api/rooms/${c1}/state`, { host: h1, player: hostPlayer })).data;
   t('finished with winners', st.phase === 'finished' && st.outcome.winners.length >= 1);
-  t('join finished rejected', (await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'Late' } })).status === 409);
+  t('v1.17 join finished = waiting auto-in next', (await req(`/api/rooms/${c1}/join`, { method: 'POST', body: { name: 'Late' } })).data.waiting === true);
   t('play again restarts', (await req(`/api/rooms/${c1}/restart`, { method: 'POST', body: {}, host: h1 })).status === 200);
   st = (await req(`/api/rooms/${c1}/state`, { host: h1, player: hostPlayer })).data;
   t('restart question 1 points reset', st.phase === 'question' && st.round === 1 && st.me.points === 0);
