@@ -17,6 +17,25 @@ const central = http.createServer((req, res) => {
   req.on('data', c => { data += c; });
   req.on('end', () => {
     const body = JSON.parse(data || '{}');
+    if (req.url === '/api/host/sso-exchange') {
+      if (req.headers['x-central-secret'] !== 'test-central-secret' || body.game !== 'dare-to-truth') {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ ok: false, error: 'bad exchange' }));
+      }
+      if (body.code === 'good-code') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ ok: true, username: 'ssofriend', displayName: 'SSO Friend',
+          active: true, plan: 'free', tokens: { balance: 4800 } }));
+      }
+      if (body.code === 'inactive-code') {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        return res.end(JSON.stringify({ ok: false, active: false, reason: 'deactivated',
+          error: 'Your host profile is deactivated.' }));
+      }
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify({ ok: false, reason: 'expired',
+        error: 'This sign-in code has expired.' }));
+    }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     if (req.headers['x-central-secret'] !== 'test-central-secret') {
       res.writeHead(401); return res.end(JSON.stringify({ ok: false, code: 'bad_secret' }));
@@ -64,9 +83,9 @@ try {
     await sleep(100);
   }
   const health = await req('/health');
-  t('health ok + version', health.status === 200 && health.data.version === '1.14' && health.data.centralHostConfigured === true);
+  t('health ok + version', health.status === 200 && health.data.version === '1.16' && health.data.centralHostConfigured === true);
   const home = await req('/');
-  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.14') && home.data.includes('Party Mela') && home.data.includes('Christina Augustine Presents') && !home.data.includes("Christina Augustine's Games") && !home.data.includes('Version 1.12') && !home.data.includes('Version 1.9') && !home.data.includes('Version 1.8') && !home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·'));
+  t('home stamp', typeof home.data === 'string' && home.data.includes('Dare 2 Truth') && home.data.includes('Version 1.16') && home.data.includes('Party Mela') && home.data.includes('Christina Augustine Presents') && !home.data.includes("Christina Augustine's Games") && !home.data.includes('Version 1.12') && !home.data.includes('Version 1.9') && !home.data.includes('Version 1.8') && !home.data.includes('Version 1.7') && !home.data.includes('Version 1.6 ·'));
   /* How to Play demo video (v1.7): video + brief points replace long text. */
   t('home How to Play video tag', home.data.includes('<video class="how-video" controls playsinline preload="none" poster="/how-to-play.jpg" src="/how-to-play.mp4">'));
   t('home How to Play brief points', home.data.includes('Scan the QR code') && home.data.includes('tricky question') && home.data.includes('Knocked out') && home.data.includes('Points for safe replies') && home.data.includes('Last player standing wins'));
@@ -111,7 +130,7 @@ try {
   const manifest = await req('/manifest.webmanifest');
   t('v1.12 manifest fullscreen/navy/icons/start_url', manifest.data.display === 'fullscreen' && manifest.data.start_url === '/' && manifest.data.theme_color === '#0a1030' && manifest.data.icons.length === 2);
   const swJs = (await req('/sw.js')).data;
-  t('v1.12 sw network-first, no api/health cache, registered', swJs.includes('dare-2-truth-v1.14') && swJs.includes("url.pathname.indexOf('/api/') === 0") && swJs.includes("url.pathname === '/health'") && fsJs.includes("serviceWorker.register('/sw.js'"));
+  t('v1.12 sw network-first, no api/health cache, registered', swJs.includes('dare-2-truth-v1.16') && swJs.includes("url.pathname.indexOf('/api/') === 0") && swJs.includes("url.pathname === '/health'") && fsJs.includes("serviceWorker.register('/sw.js'"));
   t('v1.12 icons served', (await fetch(base + '/icon-192.png')).status === 200 && (await fetch(base + '/icon-512.png')).status === 200);
   t('v1.11 suite gear/back/no-save-password (fullscreen-return in fullscreen.js)', home.data.includes('id="gear-loading"') && home.data.includes('gear-title">Dare 2 Truth') && appJs.data.includes('id="joinBackBtn"') && appJs.data.includes('Back to Configuration') && fsJs.includes('pageshow') && fsJs.includes('visibilitychange') && home.data.includes('name="host_ref_a"') && !home.data.includes('autocomplete="current-password"'));
   t('v1.6 Play Other Games: login+config same-tab, in-game new-tab (home)', (home.data.match(/other-games-link" href="https:\/\/augustinesgames\.onrender\.com\/\?gear=1">🏠 Play Other Games/g) || []).length === 2 && home.data.includes('other-games-link" href="https://augustinesgames.onrender.com/?gear=1" target="_blank" rel="noopener">🏠 Play Other Games'));
@@ -125,6 +144,18 @@ try {
   const friend = await req('/api/login', { method: 'POST', body: { username: 'friend1', password: 'goodpass' } });
   t('central friend login', friend.status === 200 && friend.data.isAdmin === false);
   t('central inactive blocked', (await req('/api/login', { method: 'POST', body: { username: 'inactivefriend', password: 'goodpass' } })).status === 403);
+  /* Party Mela master-login SSO (v1.16) via mocked central exchange */
+  const sso = await req('/api/sso-login', { method: 'POST', body: { code: 'good-code' } });
+  t('sso-login exchanges code for local token', sso.status === 200 && !!sso.data.authToken &&
+    sso.data.username === 'ssofriend' && sso.data.isAdmin === false && sso.data.central === true &&
+    sso.data.tokens && sso.data.tokens.balance === 4800);
+  t('sso token works on /api/me', (await req('/api/me', { auth: sso.data.authToken })).status === 200);
+  const ssoBad = await req('/api/sso-login', { method: 'POST', body: { code: 'stale-code' } });
+  t('sso-login expired code passes central 401 + error', ssoBad.status === 401 &&
+    /expired/.test(ssoBad.data.error || ''));
+  const ssoInact = await req('/api/sso-login', { method: 'POST', body: { code: 'inactive-code' } });
+  t('sso-login deactivated passes central 403', ssoInact.status === 403);
+  t('sso-login missing code 400', (await req('/api/sso-login', { method: 'POST', body: {} })).status === 400);
   t('create without login 401', (await req('/api/rooms', { method: 'POST', body: {} })).status === 401);
   t('maxPlayers 501 rejected', (await req('/api/rooms', { method: 'POST', auth, body: { maxPlayers: 501, audience: 'family', mode: 'fixed', fixedCount: 2, seconds: 20 } })).status === 400);
   t('seconds typed validation', (await req('/api/rooms', { method: 'POST', auth, body: { audience: 'family', mode: 'fixed', fixedCount: 2, seconds: 3 } })).status === 400);

@@ -234,30 +234,46 @@ $('logoutBtn').onclick = () => {
   toTop();
 };
 
-/* Party Mela master-login SSO (v1.15): only when opened in the main-page
+/* Party Mela master-login SSO (v1.16): only when opened in the main-page
    frame (?sso=party-mela and no QR room param — the join landing still
    wins). The main page sends a one-time code; we exchange it via
    /api/sso-login and store auth exactly like a normal login. */
 (function partyMelaSso() {
   const params = new URLSearchParams(location.search);
-  if (params.get('sso') !== 'party-mela' || params.get('room')) return;
+  if (params.get('sso') !== 'party-mela' || (params.get('room') || params.get('join'))) return;
   const ORIGINS = ['https://augustinesgames.onrender.com', 'https://yourfamilygames.netlify.app', 'https://yourofficegames.netlify.app'];
-  let received = false, tries = 0;
+  let received = false, done = false, tries = 0, timer = null;
+  const overlay = document.createElement('div');
+  overlay.id = 'party-mela-sso-overlay';
+  overlay.textContent = '⚙️ Logging you in… You already logged in on Party Mela — no password needed again.';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;background:#071633;color:#f0d48a;font:700 20px/1.5 system-ui,sans-serif;';
+  const showOverlay = () => { if (!done && document.body && !overlay.isConnected) document.body.appendChild(overlay); };
+  const hideOverlay = () => { overlay.remove(); };
+  if (document.body) showOverlay();
+  else document.addEventListener('DOMContentLoaded', showOverlay);
   const ready = () => {
-    if (!received && window.parent !== window)
+    if (!done && window.parent !== window)
       window.parent.postMessage({ type: 'party-mela-game-ready', game: 'dare-to-truth' }, '*');
   };
-  ready();
-  const timer = setInterval(() => {
-    if (received || ++tries >= 6) { clearInterval(timer); return; }
+  const startPing = () => {
+    if (done || timer) return;
     ready();
-  }, 700);
+    timer = setInterval(() => {
+      if (done || ++tries >= 120) {
+        clearInterval(timer); timer = null;
+        if (!done) hideOverlay();
+        return;
+      }
+      ready();
+    }, 700);
+  };
+  startPing();
   window.addEventListener('message', async (event) => {
     if (received || !ORIGINS.includes(event.origin)) return;
     const data = event.data;
     if (!data || data.type !== 'party-mela-sso' || !data.code) return;
     received = true;
-    clearInterval(timer);
+    showOverlay();
     try {
       const res = await api('/api/sso-login', { method: 'POST', body: { code: String(data.code) } });
       auth = { token: res.authToken, username: res.username,
@@ -267,8 +283,10 @@ $('logoutBtn').onclick = () => {
       joinLanding = false; manualJoin = false; hostExpanded = false;
       renderAuth();
       toTop();
+      done = true; clearInterval(timer); timer = null; hideOverlay();
       if (event.source) event.source.postMessage({ type: 'party-mela-sso-done' }, event.origin);
     } catch (e) {
+      received = false; tries = 0; hideOverlay(); startPing();
       auth = null;
       localStorage.removeItem('dt_auth');
       joinLanding = false; manualJoin = false; hostExpanded = false;

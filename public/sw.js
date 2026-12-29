@@ -1,10 +1,10 @@
-/* Service worker — dare-2-truth-v1.15. Network-first for HTML (and other
+/* Service worker — dare-2-truth-v1.16. Network-first for HTML (and other
    same-origin GETs) so a new version is never stuck behind a cache;
    /api/* and /health are NEVER cached or intercepted. Cache is only
    an offline fallback and is versioned: old caches are deleted on
    activate. */
 'use strict';
-var CACHE = 'dare-2-truth-v1.15';
+var CACHE = 'dare-2-truth-v1.16';
 self.addEventListener('install', function (e) {
   e.waitUntil(self.skipWaiting());
 });
