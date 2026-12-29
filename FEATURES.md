@@ -1,5 +1,7 @@
 # Dare 2 Truth — feature checklist (Version 1.12)
 
+Version 1.19 · 30 Dec 2026 — Configuration resume: Join Room ‹ back / ⚙ Configuration during play opens Configuration as a view over the running game with ▶ Resume Game (same room/seats/scores/question); closing the room is a separate labelled choice.
+
 - [x] QR/room-code join landing first: "Join game — No login needed", big name box, host login behind small link, new join link wins over saved room
 - [x] Up to 500 total players (real + computer + host), unique names, full-room message
 - [x] Super admin env login + central Manage Host friend hosts (game id: dare-to-truth — add to central list before friend hosts use it)

@@ -227,6 +227,7 @@ $('loginBtn').onclick = async () => {
   } catch (e) { toast(e.message, true); }
 };
 $('logoutBtn').onclick = () => {
+  if (configOpenFromGame) { toast('Tap \u25b6 Resume Game first \u2014 your game is still running.', true); return; }
   auth = null;
   localStorage.removeItem('dt_auth');
   try { if (window.parent !== window) window.parent.postMessage({ type: 'party-mela-logout' }, '*'); } catch (e) {}
@@ -341,6 +342,7 @@ function syncComputerToggle() {
 $('computerToggle').onclick = () => { computerOn = !computerOn; syncComputerToggle(); };
 
 $('createBtn').onclick = async () => {
+  if (configOpenFromGame) { toast('Your game is still running \u2014 tap \u25b6 Resume Game to go back, or close that room below to create a new one.', true); syncConfigResumeBar(); window.scrollTo({ top: 0 }); return; }
   if (!auth) { toast('Please log in first to host.', true); return; }
   const maxPlayers = Number($('maxPlayersInput').value);
   if (!Number.isInteger(maxPlayers) || maxPlayers < 1 || maxPlayers > 500) {
@@ -457,6 +459,8 @@ async function refreshState(force) {
   }
 }
 function leaveGame() {
+  configOpenFromGame = false;
+  const rb = $('configResumeBar'); if (rb) rb.style.display = 'none';
   clearInterval(pollTimer);
   clearInterval(tickTimer);
   session = null;
@@ -472,24 +476,81 @@ function leaveGame() {
 }
 $('leaveBtn').onclick = leaveGame;
 
-/* Join Room ‹ back icon: host returns to Configuration and the room
-   is cancelled cleanly on the server (joined players get the usual
-   room-not-found landing); safe even with players already joined. */
-async function backToConfiguration() {
-  if (window.__suiteArmFullscreen) window.__suiteArmFullscreen();
-  const btn = $('joinBackBtn');
-  if (btn) btn.disabled = true;
-  try {
-    if (session && session.code) {
-      await api(`/api/rooms/${encodeURIComponent(session.code)}/quit`, { method: 'POST', body: { cancel: true } });
-    }
-  } catch (e) { /* room already gone: still go back cleanly */ }
-  joinLanding = false;
-  manualJoin = false;
-  hostExpanded = false;
-  leaveGame();
-  toast('Back to Configuration — room closed.');
+/* v1.19 Configuration resume (Augustine 2026-12-30): pressing
+   Configuration (Join Room \u2039 back, or \u2699 Configuration during play)
+   only changes the VIEW. The room, seats, scores and turn keep running
+   on the server and polling continues; \u25b6 Resume Game returns to the
+   exact same game. Closing the room is a separate, labelled choice. */
+let configOpenFromGame = false;
+function ensureConfigResumeBar() {
+  let bar = $('configResumeBar');
+  if (bar) return bar;
+  bar = document.createElement('div');
+  bar.id = 'configResumeBar';
+  bar.style.cssText = 'display:none;position:sticky;top:6px;z-index:80;background:#0a1030;' +
+    'border:2px solid #d4af37;border-radius:16px;padding:10px;margin:0 0 10px;text-align:center;' +
+    'box-shadow:0 10px 28px rgba(0,0,0,.45)';
+  bar.innerHTML =
+    '<button type="button" id="configResumeBtn" style="width:100%;background:linear-gradient(180deg,#ffec9e,#f5c542 55%,#d99a12);' +
+    'color:#3a2400;border:0;border-radius:999px;font-weight:950;font-size:17px;padding:12px;cursor:pointer">\u25b6 Resume Game</button>' +
+    '<div id="configResumeNote" style="color:#fff;font-size:13px;margin:7px 2px 2px"></div>' +
+    '<button type="button" id="configCloseRoomBtn" style="background:none;border:0;color:#fca5a5;' +
+    'font-weight:700;font-size:12.5px;padding:5px;cursor:pointer;text-decoration:underline">Close this room to change settings</button>';
+  $('homeView').insertBefore(bar, $('homeView').firstChild);
+  bar.querySelector('#configResumeBtn').onclick = resumeGameFromConfiguration;
+  bar.querySelector('#configCloseRoomBtn').onclick = closeRoomFromConfiguration;
+  return bar;
 }
+function syncConfigResumeBar() {
+  const bar = ensureConfigResumeBar();
+  bar.style.display = configOpenFromGame ? 'block' : 'none';
+  if (!configOpenFromGame) return;
+  const lobby = state && state.phase === 'lobby';
+  bar.querySelector('#configResumeBtn').textContent =
+    lobby ? '\u25b6 Resume \u2014 Back to Join Room' : '\u25b6 Resume Game';
+  bar.querySelector('#configResumeNote').textContent =
+    'Your ' + (lobby ? 'Join Room' : 'game') + ' (code ' +
+    ((session && session.code) || (state && state.code) || '') +
+    ') is still running \u2014 nothing is reset.';
+}
+function openConfigurationFromGame() {
+  if (!session || !session.code) return;
+  if (window.__suiteArmFullscreen) window.__suiteArmFullscreen();
+  configOpenFromGame = true;
+  document.body.classList.remove('playing', 'in-lobby'); document.body.classList.add('host-screen');
+  $('gameView').hidden = true;
+  $('homeView').hidden = false;
+  renderAuth();
+  syncConfigResumeBar();
+  window.scrollTo({ top: 0 });
+}
+function resumeGameFromConfiguration() {
+  configOpenFromGame = false;
+  syncConfigResumeBar();
+  if (window.__suiteArmFullscreen) window.__suiteArmFullscreen();
+  // configView must hide again: #homeView:has(#configView:not([hidden]))
+  // is display:flex in CSS and would override homeView[hidden].
+  $('configView').hidden = true;
+  $('homeView').hidden = true;
+  $('gameView').hidden = false;
+  
+  if (state) renderGame();
+  refreshState(true);
+  window.scrollTo({ top: 0 });
+}
+async function closeRoomFromConfiguration() {
+  const code = session && session.code;
+  if (!confirm('Close room ' + (code || '') + ' for everyone so you can change settings and create a new room?')) return;
+  try {
+    if (code) await api('/api/rooms/' + encodeURIComponent(code) + '/quit', { method: 'POST', body: { cancel: true } });
+  } catch (e) { /* already gone */ }
+  configOpenFromGame = false;
+  joinLanding = false; manualJoin = false; hostExpanded = false;
+  leaveGame();
+  toast('Room closed \u2014 change settings and create a new room.');
+}
+// Join Room \u2039 back icon -> Configuration view (room keeps running).
+function backToConfiguration() { openConfigurationFromGame(); }
 
 function confetti() {
   const box = document.createElement('div');
@@ -782,7 +843,14 @@ function renderGame() {
   if (phaseChanged) {
     lastPhaseKey = phaseKey;
     replyDraft = '';
-    toTop();
+    if (!configOpenFromGame) toTop();
+  }
+  if (configOpenFromGame) {
+    // Configuration view over a running game: keep host-screen config
+    // styling while polling re-renders the hidden game underneath.
+    document.body.classList.remove('playing', 'in-lobby');
+    document.body.classList.add('host-screen');
+    syncConfigResumeBar();
   }
 }
 
@@ -815,14 +883,16 @@ window.addEventListener('load', toTop);
 (function () {
   var bar = document.createElement('div');
   bar.id = 'pmCodeBar';
-  bar.style.cssText = 'display:none;align-items:center;gap:8px;justify-content:space-between;' +
-    'background:#0a1030;border:1.5px solid #d4af37;border-radius:999px;padding:4px 6px 4px 12px;' +
-    'margin:6px auto;max-width:520px;position:relative;z-index:55';
+  bar.style.cssText = 'display:none;align-items:center;gap:6px;justify-content:space-between;' +
+    'background:#0a1030;border:1.5px solid #d4af37;border-radius:999px;padding:4px 48px 4px 10px;' +
+    'margin:6px auto;max-width:520px;position:relative;z-index:55;flex-wrap:wrap';
   bar.innerHTML = '<button type="button" id="pmCodeChip" title="Tap to copy game code" ' +
-    'style="background:none;border:0;color:#f6c945;font-weight:800;font-size:14px;cursor:pointer;padding:4px 2px">🎟 Code -----</button>' +
+    'style="background:none;border:0;color:#f6c945;font-weight:800;font-size:13px;cursor:pointer;padding:4px 0">🎟 Code -----</button>' +
     '<span id="pmWaitMsg" style="color:#fff;font-size:12px;text-align:center;flex:1"></span>' +
+    '<button type="button" id="pmConfigBtn" style="display:none;background:#1b2450;color:#f6c945;border:1px solid #d4af37;' +
+    'border-radius:999px;font-weight:800;font-size:12px;padding:6px 8px;cursor:pointer;white-space:nowrap">\u2699 Configuration</button>' +
     '<button type="button" id="pmQuitBtn" style="background:#8f1220;color:#fff;border:1px solid #f6c945;' +
-    'border-radius:999px;font-weight:800;font-size:13px;padding:6px 14px;cursor:pointer">✕ Quit</button>';
+    'border-radius:999px;font-weight:800;font-size:13px;padding:6px 10px;cursor:pointer;white-space:nowrap">✕ Quit</button>';
   document.body.appendChild(bar);
   function curCode() { try { return (session && session.code) || ''; } catch (e) { return ''; } }
   function isWaiting() { try { return Boolean(state && state.me && state.me.waiting); } catch (e) { return false; } }
@@ -850,6 +920,7 @@ window.addEventListener('load', toTop);
     };
   }
   bar.querySelector('#pmQuitBtn').onclick = doQuit;
+  bar.querySelector('#pmConfigBtn').onclick = function () { openConfigurationFromGame(); };
   window.pmQuitGame = doQuit;
   var leave = document.getElementById('leaveBtn');
   if (leave) { leave.textContent = '✕ Quit game'; leave.onclick = doQuit; }
@@ -863,6 +934,7 @@ window.addEventListener('load', toTop);
     var chip = bar.querySelector('#pmCodeChip');
     if (!/copied/.test(chip.textContent) || chip.textContent.indexOf(code) < 0)
       chip.textContent = '🎟 Code ' + code;
+    var cfgBtn = bar.querySelector('#pmConfigBtn'); if (cfgBtn) cfgBtn.style.display = (state && state.isHost) ? '' : 'none';
     bar.querySelector('#pmWaitMsg').textContent = isWaiting()
       ? '👀 Watching — you play in the next game' : '';
   }, 400);
