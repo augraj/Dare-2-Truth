@@ -229,9 +229,54 @@ $('loginBtn').onclick = async () => {
 $('logoutBtn').onclick = () => {
   auth = null;
   localStorage.removeItem('dt_auth');
+  try { if (window.parent !== window) window.parent.postMessage({ type: 'party-mela-logout' }, '*'); } catch (e) {}
   renderAuth();
   toTop();
 };
+
+/* Party Mela master-login SSO (v1.15): only when opened in the main-page
+   frame (?sso=party-mela and no QR room param — the join landing still
+   wins). The main page sends a one-time code; we exchange it via
+   /api/sso-login and store auth exactly like a normal login. */
+(function partyMelaSso() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('sso') !== 'party-mela' || params.get('room')) return;
+  const ORIGINS = ['https://augustinesgames.onrender.com', 'https://yourfamilygames.netlify.app', 'https://yourofficegames.netlify.app'];
+  let received = false, tries = 0;
+  const ready = () => {
+    if (!received && window.parent !== window)
+      window.parent.postMessage({ type: 'party-mela-game-ready', game: 'dare-to-truth' }, '*');
+  };
+  ready();
+  const timer = setInterval(() => {
+    if (received || ++tries >= 6) { clearInterval(timer); return; }
+    ready();
+  }, 700);
+  window.addEventListener('message', async (event) => {
+    if (received || !ORIGINS.includes(event.origin)) return;
+    const data = event.data;
+    if (!data || data.type !== 'party-mela-sso' || !data.code) return;
+    received = true;
+    clearInterval(timer);
+    try {
+      const res = await api('/api/sso-login', { method: 'POST', body: { code: String(data.code) } });
+      auth = { token: res.authToken, username: res.username,
+        displayName: res.displayName || '', isAdmin: res.isAdmin };
+      localStorage.setItem('dt_auth', JSON.stringify(auth));
+      $('loginPassInput').value = '';
+      joinLanding = false; manualJoin = false; hostExpanded = false;
+      renderAuth();
+      toTop();
+      if (event.source) event.source.postMessage({ type: 'party-mela-sso-done' }, event.origin);
+    } catch (e) {
+      auth = null;
+      localStorage.removeItem('dt_auth');
+      joinLanding = false; manualJoin = false; hostExpanded = false;
+      renderAuth();
+      toast(e.message, true);
+    }
+  });
+})();
 $('forgotToggle').onclick = () => { $('forgotForm').hidden = !$('forgotForm').hidden; };
 $('forgotBtn').onclick = async () => {
   try {
@@ -734,7 +779,8 @@ if (joinCode && (!session || session.code !== joinCode)) {
   session = null;
   try { localStorage.removeItem('dt_session'); } catch { /* ignore */ }
   showJoinLanding(joinCode);
-} else if (session && session.code) {
+} else if (session && session.code &&
+    new URLSearchParams(location.search).get('sso') !== 'party-mela') {
   enterGame();
 } else if (joinCode) {
   showJoinLanding(joinCode);

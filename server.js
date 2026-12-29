@@ -57,7 +57,7 @@ const L = require('./game-logic');
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, 'public');
-const VERSION = '1.14';
+const VERSION = '1.15';
 const rooms = new Map();
 
 // Host login (central Manage Host, same pattern as Word Antakshari):
@@ -505,6 +505,48 @@ async function handleApi(req, res, url) {
     const authToken = id();
     authTokens.set(authToken, { ...user, expiry: Date.now() + 12 * 60 * 60 * 1000 });
     return sendJson(req, res, 200, { authToken, ...user });
+  }
+
+  // Party Mela master-login SSO: the main page (already logged in) mints a
+  // one-time code and passes it to this game in its frame; exchange it
+  // centrally for the same local host token a central /api/login issues.
+  if (req.method === 'POST' && url.pathname === '/api/sso-login') {
+    const body = await readBody(req);
+    const code = String((body && body.code) || '').trim();
+    if (!code) return sendJson(req, res, 400,
+      { error: 'Missing sign-in code. Please open the game again from Party Mela.' });
+    if (!CENTRAL_SECRET) return sendJson(req, res, 503,
+      { error: CENTRAL_SETUP_MSG, code: 'setup_pending' });
+    let reply;
+    try {
+      reply = await centralPost('/api/host/sso-exchange', { code, game: CENTRAL_GAME });
+    } catch {
+      return sendJson(req, res, 503,
+        { error: CENTRAL_DOWN_MSG, code: 'central_unavailable', retry: true });
+    }
+    const data = reply.data || {};
+    if (reply.status !== 200 || data.ok === false || !data.username || data.active === false) {
+      if (data.username && data.active === false) rememberStatus(String(data.username), false);
+      if (reply.status >= 500) return sendJson(req, res, 503,
+        { error: CENTRAL_DOWN_MSG, code: 'central_unavailable', retry: true });
+      const status = (reply.status === 401 || reply.status === 403) ? reply.status
+        : (data.active === false ? 403 : 401);
+      return sendJson(req, res, status, {
+        error: String(data.error || '') ||
+          (status === 403 ? CENTRAL_INACTIVE_MSG
+            : 'This sign-in code has expired. Please open the game again from Party Mela.'),
+        code: status === 403 ? 'deactivated' : 'sso_invalid',
+        reason: String(data.reason || '') || undefined,
+      });
+    }
+    const user = { username: String(data.username),
+      displayName: String(data.displayName || ''), isAdmin: false, central: true };
+    rememberStatus(user.username, true, user.displayName);
+    const authToken = id();
+    authTokens.set(authToken, { ...user, expiry: Date.now() + 12 * 60 * 60 * 1000 });
+    return sendJson(req, res, 200, { authToken, ...user,
+      ...(data.tokens ? { tokens: data.tokens } : {}),
+      ...(data.plan ? { plan: data.plan } : {}) });
   }
 
   if (req.method === 'GET' && url.pathname === '/api/me') {
